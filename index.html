@@ -22,6 +22,10 @@ body{background:var(--bg);color:var(--bright);font-family:'Courier New',monospac
 header{text-align:center;padding:12px 0 2px}
 header h1{font-size:1.3rem;color:var(--green);text-shadow:0 0 12px #00ff8844;letter-spacing:3px}
 header p{font-size:.68rem;color:var(--dim);margin-top:1px}
+.chapters{display:flex;justify-content:center;gap:6px;margin:8px 0 2px;font-family:'Segoe UI',sans-serif;font-size:.7rem}
+.chapters a{color:var(--dim);text-decoration:none;border:1px solid #222;border-radius:12px;padding:3px 10px;transition:.15s}
+.chapters a:hover{color:var(--bright);border-color:#334}
+.chapters a.here{color:var(--green);border-color:var(--green-dim);background:#00ff880d}
 
 /* ── Controls ── */
 #controls{display:flex;justify-content:center;align-items:center;gap:12px;padding:6px 10px 2px;flex-wrap:wrap}
@@ -138,6 +142,10 @@ header p{font-size:.68rem;color:var(--dim);margin-top:1px}
 <header>
   <h1>BITS &amp; BYTES</h1>
   <p>Interaktiv 4-bit Ripple-Carry Adder</p>
+  <nav class="chapters">
+    <a href="index.html" class="here">1 · Adderen</a>
+    <a href="datamaskin.html">2 · Datamaskinen</a>
+  </nav>
 </header>
 
 <div id="controls">
@@ -331,6 +339,8 @@ header p{font-size:.68rem;color:var(--dim);margin-top:1px}
     <h2>I virkeligheten</h2>
     <p>En moderne CPU har <strong>milliarder</strong> gater. ALU-en bruker samme prinsipp, men 64-bit og med <strong>carry-lookahead</strong> for parallell carry &mdash; addisjon på under ett nanosekund!</p>
     <p>Gater bygges av <strong>transistorer</strong> (små elektroniske brytere i silisium). Vår 4-bit adder med 20 gater trenger ~150-200 transistorer. En moderne brikke har transistorer på bare noen få nanometer.</p>
+    <h3>Neste steg: en hel datamaskin</h3>
+    <p>Kobler du to slike addere sammen, får du en 8-bits adder. Legg til registre, minne, en buss og en kontrollenhet, så har du en datamaskin som kan kjøre programmer. <a href="datamaskin.html" style="color:var(--green)">Bygg den i kapittel 2 &rarr;</a></p>
   </div>
 </div>
 
