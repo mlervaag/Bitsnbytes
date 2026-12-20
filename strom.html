@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bits &amp; Bytes — Strøm og brytere</title>
+<link rel="stylesheet" href="felles.css">
+<style>
+#modes{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+#circuit-panel{max-width:760px;margin:6px auto 0}
+#circuit{width:100%;height:auto;display:block}
+.sw-hit{cursor:pointer}
+.sw-hit:hover .lever,.sw-hit:focus-visible .lever{stroke:#fff}
+.sw-hit:focus{outline:none}
+.lever{stroke:var(--mid);stroke-width:4;stroke-linecap:round;transition:all .18s}
+.lever.closed{stroke:var(--yellow)}
+.contact{fill:#0a0a18;stroke:var(--mid);stroke-width:2}
+.sw-label{fill:var(--mid);font-size:13px;text-anchor:middle;font-weight:bold}
+.sw-state{font-size:11px;text-anchor:middle}
+#lamp-glow{transition:opacity .25s}
+#below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;max-width:760px;margin:12px auto 0}
+@media (max-width:640px){#below{grid-template-columns:1fr}}
+#truth td.seen{color:var(--bright)}
+#truth td.lamp-on{color:var(--yellow);font-weight:bold}
+#found{font-family:var(--sans);font-size:.7rem;color:var(--dim);margin-top:6px}
+#found b{color:var(--green);font-weight:normal}
+#meter{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--sans);font-size:.72rem;color:var(--mid);margin-top:8px}
+#meter span b{color:var(--yellow);font-weight:normal;font-family:var(--mono);font-size:.9rem}
+</style>
+</head>
+<body>
+
+<header class="bb-header">
+  <a class="brand" href="index.html">BITS &amp; BYTES</a>
+  <h1>Strøm og brytere</h1>
+  <p class="lead">Alt en datamaskin gjør, begynner med at strøm enten går eller ikke går. Klikk på bryterne og se når lampen lyser.</p>
+</header>
+<nav id="chapter-nav"></nav>
+
+<div id="modes" role="tablist">
+  <button class="btn" data-mode="en">Én bryter</button>
+  <button class="btn" data-mode="serie">Etter hverandre</button>
+  <button class="btn" data-mode="parallell">Ved siden av hverandre</button>
+  <button class="btn" data-mode="trapp">Trappebryter</button>
+</div>
+
+<div class="step-desc" id="desc"></div>
+
+<div class="wrap">
+  <div class="panel" id="circuit-panel">
+    <svg id="circuit" viewBox="0 0 600 300" xmlns="http://www.w3.org/2000/svg" aria-label="Strømkrets">
+      <defs>
+        <radialGradient id="glow"><stop offset="0" stop-color="#fff7c0"/><stop offset=".35" stop-color="#ffe066"/><stop offset="1" stop-color="#ffe06600"/></radialGradient>
+      </defs>
+      <g id="wires"></g>
+      <g id="parts"></g>
+    </svg>
+    <div id="meter"><span>Spenning: <b>4,5 V</b></span><span>Strøm: <b id="m-amp">0 A</b></span><span>Lampe: <b id="m-lamp">av</b></span></div>
+  </div>
+
+  <div id="below">
+    <div class="panel">
+      <div class="panel-title">Sannhetstabell <span id="truth-name"></span></div>
+      <table class="tt" id="truth" style="width:100%"></table>
+      <div id="found"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Hva skjer her?</div>
+      <p class="note" id="mode-text"></p>
+    </div>
+  </div>
+</div>
+
+<div class="explanation">
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="t-strom">Hva er strøm?</button>
+    <button class="tab-btn" data-tab="t-ohm">Spenning og motstand</button>
+    <button class="tab-btn" data-tab="t-logikk">Brytere er logikk</button>
+    <button class="tab-btn" data-tab="t-trapp">Trappebryteren</button>
+  </div>
+  <div id="t-strom" class="tab-content active">
+    <h2>Hva er strøm?</h2>
+    <p>Alle ting er laget av atomer, og atomene har bittesmå, negativt ladde partikler som heter <strong>elektroner</strong>. I metaller sitter noen av elektronene løst og kan flytte seg. Når de alle beveger seg samme vei, kaller vi det <strong>elektrisk strøm</strong>.</p>
+    <p>Et batteri skyver elektroner ut i den ene enden og trekker dem inn i den andre. Men de kan bare gå hvis det finnes en hel vei rundt, en <strong>lukket krets</strong>. Åpner du kretsen et eneste sted, stopper strømmen overalt i den.</p>
+    <h3>En overraskelse</h3>
+    <p>Elektronene selv kryper avsted, ofte bare noen millimeter i sekundet. Men skyvet forplanter seg nesten med lysets hastighet, som når du dytter i den ene enden av en lang rad med kuler. Derfor tennes lampen i samme øyeblikk som du slår på bryteren.</p>
+    <p class="note">Gule streker i kretsen over viser hvor strømmen går. (De går fra pluss til minus, slik man har tegnet strøm siden 1700-tallet. Elektronene går faktisk motsatt vei.)</p>
+  </div>
+  <div id="t-ohm" class="tab-content">
+    <h2>Spenning og motstand</h2>
+    <p>Tenk på vann i et rør. <strong>Spenning</strong> (volt, V) er trykket som skyver. <strong>Strøm</strong> (ampere, A) er hvor mye som renner forbi. <strong>Motstand</strong> (ohm, Ω) er hvor trangt røret er.</p>
+    <p>De henger sammen med <strong>Ohms lov</strong>: <code>strøm = spenning / motstand</code>.</p>
+    <p>Lampen her har en motstand på 15 Ω. Med et batteri på 4,5 V blir strømmen 4,5 / 15 = <strong>0,3 A</strong>. To lamper etter hverandre gir dobbel motstand og halv strøm, og de lyser svakere.</p>
+    <h3>Hva med en datamaskin?</h3>
+    <p>En moderne prosessor går på rundt 1 volt, og hver bryter i den bruker en ørliten strøm. Men det er milliarder av dem, som slår av og på milliarder av ganger i sekundet. Derfor blir den varm og trenger vifte.</p>
+  </div>
+  <div id="t-logikk" class="tab-content">
+    <h2>Brytere er logikk</h2>
+    <p>Se på tabellene når du prøver bryterne:</p>
+    <ul>
+      <li><strong>Etter hverandre:</strong> lampen lyser bare når A <em>og</em> B er på. Det er <code>OG</code> (AND).</li>
+      <li><strong>Ved siden av hverandre:</strong> lampen lyser når A <em>eller</em> B er på (eller begge). Det er <code>ELLER</code> (OR).</li>
+    </ul>
+    <p>I 1854 laget George Boole en matematikk for sant og usant, med regneartene OG, ELLER og IKKE. I 1937 skrev Claude Shannon, en 21 år gammel student, at kretser med brytere følger nøyaktig de samme reglene. Dermed kunne man <em>regne ut</em> hvordan en krets skulle kobles. Det er grunnlaget for alle datamaskiner siden.</p>
+    <p>Fra nå av kaller vi «strøm» for <code>1</code> og «ikke strøm» for <code>0</code>.</p>
+  </div>
+  <div id="t-trapp" class="tab-content">
+    <h2>Trappebryteren</h2>
+    <p>I en trapp vil du kunne slå lyset av og på både nede og oppe. Hver bryter har tre kontakter og vipper strømmen over til én av to ledninger. Lampen lyser når begge bryterne peker mot samme ledning.</p>
+    <p>Se på tabellen: lampen lyser når A og B er <em>forskjellige</em>. Det har et eget navn: <code>XOR</code>, «enten eller, men ikke begge». Og hver gang du snur en av bryterne, skifter lampen. </p>
+    <p>XOR kommer tilbake i <a href="adderen.html">kapittel 5</a>, der den er nøkkelen til å legge sammen tall.</p>
+  </div>
+</div>
+
+<div id="chapter-foot"></div>
+
+<script src="felles.js"></script>
+<script>
+(function(){
+'use strict';
+Felles.init('strom');
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+function mk(tag,a,p){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(a)){if(k==='text')e.textContent=v;else e.setAttribute(k,v)}if(p)p.appendChild(e);return e}
+const path=pts=>pts.map((q,i)=>`${i?'L':'M'}${q[0]},${q[1]}`).join(' ');
+
+// Battery at x=70 (y 120..180), lamp at x=520 (y 130..170)
+const BAT_TOP=[70,120],BAT_BOT=[70,180],LAMP_TOP=[520,128],LAMP_BOT=[520,172];
+const RETURN=[[520,172],[520,250],[70,250],[70,180]];
+
+const MODES={
+  en:{
+    name:'1 bryter',inputs:['A'],lamp:s=>s.A,
+    text:'Én bryter, ett batteri, én lampe. Når bryteren er lukket, finnes det en hel vei rundt, og strømmen går. Åpen bryter betyr brudd i veien, og alt stopper.',
+    wires:s=>[
+      {pts:[BAT_TOP,[70,60],[260,60]],flow:s.A},
+      {pts:[[330,60],[520,60],LAMP_TOP],flow:s.A},
+    ],
+    switches:[{id:'A',x:260,y:60}],
+  },
+  serie:{
+    name:'OG',inputs:['A','B'],lamp:s=>s.A&&s.B,
+    text:'Bryterne står etter hverandre på samme ledning. Strømmen må gjennom <strong>begge</strong>, så lampen lyser bare når A <strong>og</strong> B er lukket.',
+    wires:s=>{const f=s.A&&s.B;return[
+      {pts:[BAT_TOP,[70,60],[180,60]],flow:f},
+      {pts:[[250,60],[330,60]],flow:f},
+      {pts:[[400,60],[520,60],LAMP_TOP],flow:f},
+    ]},
+    switches:[{id:'A',x:180,y:60},{id:'B',x:330,y:60}],
+  },
+  parallell:{
+    name:'ELLER',inputs:['A','B'],lamp:s=>s.A||s.B,
+    text:'Ledningen deler seg i to veier, med én bryter på hver. Strømmen tar den veien som er åpen, så lampen lyser når A <strong>eller</strong> B er lukket, eller begge.',
+    wires:s=>{const f=s.A||s.B;return[
+      {pts:[BAT_TOP,[70,90],[200,90]],flow:f},
+      {pts:[[200,90],[200,50],[260,50]],flow:s.A},
+      {pts:[[330,50],[400,50],[400,90]],flow:s.A},
+      {pts:[[200,90],[200,160],[260,160]],flow:s.B},
+      {pts:[[330,160],[400,160],[400,90]],flow:s.B},
+      {pts:[[400,90],[520,90],LAMP_TOP],flow:f},
+    ]},
+    switches:[{id:'A',x:260,y:50},{id:'B',x:260,y:160}],
+  },
+  trapp:{
+    name:'XOR',inputs:['A','B'],lamp:s=>s.A!==s.B,
+    text:'To vippebrytere og to ledninger mellom dem. Hver bryter kobler til den øverste eller den nederste ledningen. Lampen lyser når begge peker mot <strong>samme</strong> ledning, og det skjer når A og B er <strong>forskjellige</strong>.',
+    // A: 1 = up, B: 1 = down (so the lamp is A XOR B)
+    wires:s=>{const aUp=s.A,bUp=!s.B,f=aUp===bUp;return[
+      {pts:[BAT_TOP,[70,80],[180,80]],flow:f},
+      {pts:[[240,40],[380,40]],flow:f&&aUp},
+      {pts:[[240,120],[380,120]],flow:f&&!aUp},
+      {pts:[[440,80],[520,80],LAMP_TOP],flow:f},
+    ]},
+    spdt:[{id:'A',x:180,y:80,dir:1},{id:'B',x:440,y:80,dir:-1}],
+  },
+};
+
+let mode='serie',state={A:0,B:0};
+const tried={};
+
+function draw(){
+  const m=MODES[mode];
+  const on=!!m.lamp(state);
+  const wg=$('wires'),pg=$('parts');wg.innerHTML='';pg.innerHTML='';
+
+  // Return wire and battery wiring
+  const ws=m.wires(state);
+  ws.concat([{pts:[LAMP_BOT,...RETURN.slice(1)],flow:on}]).forEach(w=>{
+    mk('path',{d:path(w.pts),class:'wire'+(w.flow?' live flow':'')},wg);
+  });
+  // wires up to open switches carry voltage but no current: draw them dim
+  // Battery
+  const bg=mk('g',{},pg);
+  mk('rect',{x:40,y:118,width:60,height:64,fill:'var(--bg)'},bg);
+  for(let i=0;i<3;i++){const y=128+i*18;mk('line',{x1:48,y1:y,x2:92,y2:y,stroke:'var(--bright)','stroke-width':3},bg);mk('line',{x1:58,y1:y+8,x2:82,y2:y+8,stroke:'var(--mid)','stroke-width':5},bg)}
+  mk('text',{x:105,y:126,fill:'var(--orange)','font-size':14,text:'+'},bg);
+  mk('text',{x:105,y:186,fill:'var(--cyan)','font-size':14,text:'−'},bg);
+  mk('text',{x:20,y:154,fill:'var(--dim)','font-size':11,text:'4,5 V','text-anchor':'middle',transform:'rotate(-90 20 154)'},bg);
+
+  // Lamp
+  const lg=mk('g',{},pg);
+  mk('circle',{id:'lamp-glow',cx:520,cy:150,r:60,fill:'url(#glow)',opacity:on?0.95:0},lg);
+  mk('circle',{cx:520,cy:150,r:22,fill:on?'#fff3b0':'#0a0a18',stroke:on?'var(--yellow)':'var(--mid)','stroke-width':2.5},lg);
+  mk('path',{d:'M505,135 L535,165 M535,135 L505,165',stroke:on?'#b07800':'var(--dim)','stroke-width':2},lg);
+  mk('text',{x:560,y:154,fill:on?'var(--yellow)':'var(--dim)','font-size':12,text:on?'PÅ':'AV'},lg);
+
+  // SPST switches
+  (m.switches||[]).forEach(sw=>{
+    const closed=!!state[sw.id];
+    const g=mk('g',{class:'sw-hit',tabindex:0,role:'switch','aria-checked':closed,'aria-label':'Bryter '+sw.id},pg);
+    mk('rect',{x:sw.x-10,y:sw.y-50,width:90,height:80,fill:'transparent'},g);
+    mk('line',{class:'lever'+(closed?' closed':''),x1:sw.x,y1:sw.y,x2:closed?sw.x+70:sw.x+58,y2:closed?sw.y:sw.y-34},g);
+    mk('circle',{class:'contact',cx:sw.x,cy:sw.y,r:5},g);
+    mk('circle',{class:'contact',cx:sw.x+70,cy:sw.y,r:5},g);
+    mk('text',{class:'sw-label',x:sw.x+35,y:sw.y+28,text:sw.id},g);
+    mk('text',{class:'sw-state',x:sw.x+35,y:sw.y-40,fill:closed?'var(--green)':'var(--dim)',text:closed?'1':'0'},g);
+    bindSwitch(g,sw.id);
+  });
+  // SPDT (staircase) switches
+  (m.spdt||[]).forEach(sw=>{
+    const up=sw.id==='A'?!!state.A:!state.B;
+    const g=mk('g',{class:'sw-hit',tabindex:0,role:'switch','aria-checked':!!state[sw.id],'aria-label':'Vippebryter '+sw.id},pg);
+    const cx=sw.x+sw.dir*60;
+    mk('rect',{x:Math.min(sw.x,cx)-12,y:20,width:84,height:120,fill:'transparent'},g);
+    mk('line',{class:'lever closed',x1:sw.x,y1:sw.y,x2:cx,y2:up?40:120},g);
+    mk('circle',{class:'contact',cx:sw.x,cy:sw.y,r:5},g);
+    mk('circle',{class:'contact',cx:cx,cy:40,r:5},g);
+    mk('circle',{class:'contact',cx:cx,cy:120,r:5},g);
+    mk('text',{class:'sw-label',x:sw.x+sw.dir*28,y:sw.y+62,text:sw.id},g);
+    mk('text',{class:'sw-state',x:sw.x+sw.dir*28,y:sw.y-52,fill:state[sw.id]?'var(--green)':'var(--dim)',text:state[sw.id]?'1':'0'},g);
+    bindSwitch(g,sw.id);
+  });
+
+  $('m-amp').textContent=on?'0,3 A':'0 A';
+  $('m-lamp').textContent=on?'på':'av';
+  $('m-lamp').style.color=on?'var(--yellow)':'var(--dim)';
+
+  // Truth table
+  const ins=m.inputs;
+  const key=ins.map(k=>state[k]).join('');
+  (tried[mode]=tried[mode]||new Set()).add(key);
+  const rows=[];
+  for(let v=0;v<(1<<ins.length);v++){
+    const vals={};ins.forEach((k,i)=>vals[k]=(v>>(ins.length-1-i))&1);
+    const r=ins.map(k=>vals[k]).join('');
+    const seen=tried[mode].has(r);
+    const out=m.lamp(vals)?1:0;
+    rows.push(`<tr class="${r===key?'hl':''}">${ins.map(k=>`<td class="${vals[k]?'on':''}">${vals[k]}</td>`).join('')}<td class="${seen?(out?'lamp-on':'seen'):''}">${seen?(out?'lyser':'mørk'):'?'}</td></tr>`);
+  }
+  $('truth').innerHTML=`<tr>${ins.map(k=>`<th>${k}</th>`).join('')}<th>Lampe</th></tr>`+rows.join('');
+  $('truth-name').textContent=m.name;
+  const n=tried[mode].size,tot=1<<ins.length;
+  $('found').innerHTML=n<tot?`Du har prøvd <b>${n} av ${tot}</b> kombinasjoner. Prøv resten!`:`Alle <b>${tot}</b> kombinasjoner prøvd.${ins.length>1?` Dette er <b>${m.name}</b>.`:''}`;
+  $('mode-text').innerHTML=m.text;
+  $('desc').innerHTML=on?'<strong>Lukket krets:</strong> strømmen har en hel vei fra pluss, gjennom lampen og tilbake til minus.':'<strong>Brudd i kretsen:</strong> det finnes ingen hel vei rundt, så ingen strøm går noe sted.';
+}
+
+function bindSwitch(g,id){
+  const flip=()=>{state[id]=state[id]?0:1;draw();const n=document.querySelector(`[aria-label$=" ${id}"]`);if(n)n.focus()};
+  g.addEventListener('click',flip);
+  g.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}});
+}
+
+function setMode(mm){
+  mode=mm;state={A:0,B:0};
+  document.querySelectorAll('#modes .btn').forEach(b=>b.classList.toggle('on',b.dataset.mode===mm));
+  draw();
+}
+document.querySelectorAll('#modes .btn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+setMode('en');
+})();
+</script>
+</body>
+</html>

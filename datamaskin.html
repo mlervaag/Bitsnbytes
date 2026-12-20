@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bits &amp; Bytes — Datamaskinen</title>
+<link rel="stylesheet" href="felles.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#00ff88; --green-dim:#00ff8833;
+  --cyan:#00ccff;  --cyan-dim:#00ccff33;
+  --mag:#ff66cc;   --mag-dim:#ff66cc33;
+  --orange:#ffaa33;--orange-dim:#ffaa3333;
+  --yellow:#ffe066;
+  --bg:#0a0a1a; --surface:#0d0d22; --panel:#0c0c1f; --line:#1a1a35;
+  --dim:#556; --mid:#88a; --bright:#dde;
+  --sans:'Segoe UI',system-ui,Arial,sans-serif;
+}
+body{background:var(--bg);color:var(--bright);font-family:'Courier New',monospace;min-height:100vh;overflow-x:hidden}
+
+/* ── Header / chapter nav ── */
+header{text-align:center;padding:12px 0 2px}
+header h1{font-size:1.3rem;color:var(--green);text-shadow:0 0 12px #00ff8844;letter-spacing:3px}
+header p{font-size:.68rem;color:var(--dim);margin-top:1px}
+
+/* ── Control bar ── */
+#controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px 4px}
+.btn{background:transparent;border:1px solid var(--green-dim);color:var(--green);border-radius:5px;padding:5px 11px;cursor:pointer;font-family:inherit;font-size:.72rem;transition:.15s}
+.btn:hover{background:#00ff8814}
+.btn:active{transform:scale(.96)}
+.btn.primary{background:#00ff8818;border-color:var(--green)}
+.btn.warn{border-color:var(--orange-dim);color:var(--orange)}
+.btn:disabled{opacity:.35;cursor:default}
+#speed-wrap{font-size:.62rem;color:var(--dim);display:flex;align-items:center;gap:5px}
+#speed-wrap input{width:90px;accent-color:var(--green)}
+#speed-lbl{color:var(--green);min-width:58px}
+#clock{width:12px;height:12px;border-radius:50%;background:#221;border:1px solid #443;transition:background .05s}
+#clock.tick{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+#counters{font-size:.6rem;color:var(--dim)}
+#counters b{color:var(--mid);font-weight:normal}
+
+#step-desc{text-align:center;padding:4px 12px 6px;font-size:.76rem;color:var(--mid);min-height:2.4em;font-family:var(--sans);max-width:900px;margin:0 auto}
+#step-desc strong{color:var(--green)}
+
+/* ── Layout ── */
+#layout{display:grid;grid-template-columns:290px minmax(0,1fr) 270px;gap:12px;max-width:1360px;margin:0 auto;padding:0 10px}
+@media (max-width:1100px){#layout{grid-template-columns:1fr 1fr}#machine-col{grid-column:1/-1;order:-1}}
+@media (max-width:700px){#layout{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.panel-title{font-size:.68rem;color:var(--dim);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+
+/* ── Program editor ── */
+#prog-select{width:100%;background:#0a0a18;color:var(--bright);border:1px solid #223;border-radius:4px;padding:4px;font-family:inherit;font-size:.72rem}
+#prog-about{font-family:var(--sans);font-size:.7rem;color:var(--mid);line-height:1.45;margin:6px 0}
+#editor{width:100%;height:300px;resize:vertical;background:#070712;color:#cfe;border:1px solid #223;border-radius:4px;padding:8px;font-family:'Courier New',monospace;font-size:.74rem;line-height:1.45;tab-size:8;white-space:pre;overflow-x:auto}
+#editor:focus{outline:none;border-color:var(--green-dim)}
+#asm-status{font-family:var(--sans);font-size:.68rem;margin:5px 0;min-height:1.3em}
+#asm-status.ok{color:var(--green)}
+#asm-status .err{color:#ff7777;display:block}
+.btn-row{display:flex;gap:6px;flex-wrap:wrap}
+#manual-note{font-family:var(--sans);font-size:.64rem;color:var(--orange);margin-top:6px;display:none}
+
+/* ── Machine ── */
+#machine{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr);gap:0;align-items:stretch}
+.side{display:flex;flex-direction:column;gap:8px}
+.mod-row{display:flex;align-items:center}
+.side.left .mod-row{flex-direction:row}
+.side.right .mod-row{flex-direction:row-reverse}
+.mod{flex:1;background:var(--surface);border:1.5px solid #1c1c3a;border-radius:7px;padding:6px 8px;transition:border-color .15s,box-shadow .15s;min-width:0}
+.mod h3{font-size:.66rem;color:var(--mid);font-weight:bold;display:flex;justify-content:space-between;gap:6px;letter-spacing:.5px}
+.mod h3 span{color:var(--dim);font-weight:normal;font-family:var(--sans);font-size:.6rem;letter-spacing:0}
+.mod .val{display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap}
+.mod .dec{font-size:1rem;color:var(--bright);min-width:2.2em}
+.mod .sub{font-family:var(--sans);font-size:.62rem;color:var(--dim);margin-top:2px;min-height:1.1em}
+.mod.write{border-color:var(--orange);box-shadow:0 0 10px #ffaa3355}
+.mod.read{border-color:var(--green);box-shadow:0 0 10px #00ff8855}
+.mod.flash .dec{color:var(--green)}
+.port{width:16px;height:4px;background:#1c1c3a;flex:none;position:relative;transition:background .15s}
+.port.write{background:var(--orange);box-shadow:0 0 6px var(--orange)}
+.port.read{background:var(--green);box-shadow:0 0 6px var(--green)}
+.port.none{visibility:hidden}
+
+.leds{display:flex;gap:3px}
+.led{width:13px;height:13px;border-radius:50%;background:#1a0b0b;border:1px solid #3a1a1a;transition:background .15s,box-shadow .15s;flex:none}
+.led.on{background:var(--green);border-color:var(--green);box-shadow:0 0 5px var(--green)}
+.leds.cyan .led.on{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 5px var(--cyan)}
+.leds.mag .led.on{background:var(--mag);border-color:var(--mag);box-shadow:0 0 5px var(--mag)}
+.leds.orange .led.on{background:var(--orange);border-color:var(--orange);box-shadow:0 0 5px var(--orange)}
+.leds.yellow .led.on{background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 5px var(--yellow)}
+.led.gap{margin-left:5px}
+@media (max-width:520px){.led{width:10px;height:10px}.leds{gap:2px}.led.gap{margin-left:3px}.mod{padding:5px 6px}.mod h3 span{display:none}#machine{grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr)}#bus{background:linear-gradient(90deg,transparent 12px,#15152b 12px,#15152b 28px,transparent 28px)}#bus.active{background:linear-gradient(90deg,transparent 12px,#ffaa3322 12px,#ffaa3322 28px,transparent 28px)}.port{width:8px}}
+
+/* Bus */
+#bus{display:flex;flex-direction:column;align-items:center;background:linear-gradient(90deg,transparent 18px,#15152b 18px,#15152b 36px,transparent 36px);border-radius:4px;padding:6px 0;position:relative}
+#bus.active{background:linear-gradient(90deg,transparent 18px,#ffaa3322 18px,#ffaa3322 36px,transparent 36px)}
+#bus-title{font-size:.56rem;color:var(--dim);letter-spacing:1px;margin-bottom:6px}
+#bus .leds{flex-direction:column;gap:5px}
+#bus .led.on{background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 7px var(--yellow)}
+#bus-val{margin-top:8px;font-size:.9rem;color:var(--yellow);min-height:1.2em}
+#bus-bits{font-size:.5rem;color:var(--dim);margin-top:2px}
+
+/* Control unit */
+#ctrl{margin-top:10px}
+#tsteps{display:flex;gap:4px;margin:4px 0 6px;flex-wrap:wrap;align-items:center}
+.tstep{font-size:.62rem;padding:2px 6px;border-radius:3px;border:1px solid #223;color:var(--dim)}
+.tstep.fetch{border-style:dashed}
+.tstep.on{background:var(--yellow);color:var(--bg);border-color:var(--yellow);box-shadow:0 0 6px #ffe06666}
+.tstep.skip{opacity:.25}
+#tphase{font-family:var(--sans);font-size:.62rem;color:var(--mid);margin-left:6px}
+#signals{display:flex;flex-wrap:wrap;gap:3px}
+.sig{font-size:.6rem;padding:2px 5px;border-radius:3px;border:1px solid #223;color:#3a3a55;cursor:help}
+.sig.on{color:var(--bg);background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 5px #ffe06655;font-weight:bold}
+
+/* Output display */
+#out-display{font-size:2.3rem;color:var(--green);text-shadow:0 0 12px #00ff8866;text-align:right;letter-spacing:4px;min-height:1.2em;line-height:1.1}
+#out-history{font-family:var(--sans);font-size:.6rem;color:var(--dim);text-align:right;margin-top:2px;word-break:break-all;max-height:3.2em;overflow:hidden}
+.flag{display:inline-flex;align-items:center;gap:4px;font-size:.66rem;color:var(--mid);margin-right:10px}
+
+/* ALU detail */
+#alu-panel{margin-top:12px}
+#alu-grid{display:grid;grid-template-columns:72px repeat(9,minmax(22px,34px));gap:3px 3px;align-items:center;justify-content:center;font-size:.74rem}
+.alu-label{text-align:right;padding-right:6px;font-size:.64rem;font-family:var(--sans)}
+.alu-cell{height:26px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:#111;border:1px solid #222;color:#444;font-weight:bold}
+.alu-cell.c1{background:#ffaa3322;border-color:var(--orange);color:var(--orange)}
+.alu-cell.a1{background:#00ccff22;border-color:var(--cyan);color:var(--cyan)}
+.alu-cell.b1{background:#ff66cc22;border-color:var(--mag);color:var(--mag)}
+.alu-cell.s1{background:#00ff8822;border-color:var(--green);color:var(--green)}
+.alu-cell.blank{visibility:hidden}
+.alu-sep{grid-column:1/-1;height:1px;background:#333;margin:1px 0}
+#alu-note{font-family:var(--sans);font-size:.7rem;color:var(--mid);text-align:center;margin-top:8px;line-height:1.5}
+#alu-note strong{color:var(--green)}
+
+/* ── Memory ── */
+#mem-table{width:100%;border-collapse:collapse;font-size:.68rem}
+#mem-table td{padding:2px 3px;border-bottom:1px solid #121226;white-space:nowrap}
+#mem-table tr.pc td:first-child::before{content:'▶';color:var(--yellow);margin-right:2px}
+#mem-table tr.mar td{background:#ffffff08}
+#mem-table tr.write td{background:#00ff8818}
+#mem-table tr.read td{background:#ffaa3315}
+.m-addr{color:var(--dim);width:48px}
+.m-addr small{color:#334;margin-left:2px}
+.m-bits .leds{display:inline-flex}
+.m-bits .led{width:11px;height:11px;cursor:pointer}
+.m-bits .led:hover{border-color:#888}
+.m-bits .hi .led.on{background:var(--orange);border-color:var(--orange);box-shadow:0 0 4px var(--orange)}
+.m-bits .lo .led.on{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 4px var(--cyan)}
+.m-bits .data .led.on{background:var(--green);border-color:var(--green);box-shadow:0 0 4px var(--green)}
+.m-asm{color:var(--bright)}
+.m-asm .lbl{color:var(--mag);display:block;font-size:.58rem}
+.m-asm .num{color:var(--green)}
+.m-asm.empty{color:#334}
+#mem-legend{font-family:var(--sans);font-size:.6rem;color:var(--dim);margin-top:6px;line-height:1.5}
+
+/* ── Tooltip ── */
+.tooltip{position:fixed;background:#111e;border:1px solid var(--green-dim);color:var(--bright);font-size:.68rem;padding:4px 8px;border-radius:4px;pointer-events:none;z-index:99;backdrop-filter:blur(6px);display:none;font-family:var(--sans);max-width:240px;line-height:1.4}
+
+/* ── Explanation ── */
+#explanation{max-width:900px;margin:22px auto 0;padding:0 16px 50px}
+.tab-nav{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:10px}
+.tab-btn{padding:4px 10px;background:#111;border:1px solid #222;color:var(--dim);font-size:.7rem;border-radius:6px 6px 0 0;cursor:pointer;transition:.15s;font-family:var(--sans)}
+.tab-btn:hover{background:#1a1a2a;color:#aab}
+.tab-btn.active{background:var(--bg);border-color:var(--green-dim);border-bottom-color:var(--bg);color:var(--green)}
+.tab-content{display:none}.tab-content.active{display:block}
+#explanation h2{color:var(--green);font-size:1rem;margin:18px 0 6px;border-bottom:1px solid #1a2a1a;padding-bottom:3px}
+#explanation h3{color:#88ccaa;font-size:.85rem;margin:12px 0 4px}
+#explanation p,#explanation li{color:#bbb;font-size:.78rem;line-height:1.55;font-family:var(--sans)}
+#explanation ul,#explanation ol{padding-left:18px;margin:4px 0}
+#explanation code{background:#151525;color:var(--green);padding:1px 4px;border-radius:3px;font-size:.76rem}
+.tt{border-collapse:collapse;margin:5px 0 8px;font-size:.74rem}
+.tt th,.tt td{border:1px solid #2a2a3a;padding:3px 7px;text-align:left}
+.tt th{background:#151525;color:var(--green)}.tt td{color:#ccc;font-family:var(--sans)}
+.tt td code{font-family:'Courier New',monospace}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BITS &amp; BYTES</h1>
+  <p>Fra addisjon til datamaskin</p>
+  <nav id="chapter-nav"></nav>
+</header>
+
+<div id="controls">
+  <span id="clock" title="Klokka"></span>
+  <button class="btn" id="btn-micro" title="Én klokkepuls (mellomrom)">Mikrosteg</button>
+  <button class="btn" id="btn-instr" title="Hele neste instruksjon (Enter)">Instruksjon</button>
+  <button class="btn primary" id="btn-run" title="Kjør eller pause (K)">Kjør</button>
+  <button class="btn warn" id="btn-reset" title="Start programmet på nytt (N)">Nullstill</button>
+  <span id="speed-wrap">Klokke: <input type="range" id="speed" min="0" max="9" value="3"> <span id="speed-lbl"></span></span>
+  <span id="counters">pulser <b id="c-cycles">0</b> · instruksjoner <b id="c-instr">0</b></span>
+</div>
+
+<div id="step-desc">Trykk <strong>Mikrosteg</strong> for å gi datamaskinen én klokkepuls, eller <strong>Kjør</strong> for å la den gå selv.</div>
+
+<div id="layout">
+
+  <!-- ══ PROGRAM ══ -->
+  <section class="panel" id="prog-col">
+    <div class="panel-title">Program</div>
+    <select id="prog-select"></select>
+    <p id="prog-about"></p>
+    <textarea id="editor" wrap="off" spellcheck="false" aria-label="Assemblerkode"></textarea>
+    <div id="asm-status"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-load">Last inn i minnet</button>
+      <button class="btn" id="btn-share">Kopier lenke</button>
+    </div>
+    <p id="manual-note">Du har endret minnet for hånd. «Last inn i minnet» skriver over endringene.</p>
+  </section>
+
+  <!-- ══ MACHINE ══ -->
+  <section id="machine-col">
+    <div class="panel">
+      <div id="machine">
+        <div class="side left">
+          <div class="mod-row"><div class="mod" id="m-pc" data-tip="Programtelleren holder adressen til neste instruksjon. Den telles opp etter hver henting, og et hopp skriver en ny adresse inn i den."><h3>PC <span>programteller</span></h3><div class="val"><div class="leds yellow" id="l-pc"></div><span class="dec" id="v-pc"></span></div></div><div class="port" id="p-pc"></div></div>
+          <div class="mod-row"><div class="mod" id="m-mar" data-tip="Minneadresseregisteret velger hvilken av de 16 minnecellene RAM-en leser eller skriver."><h3>MAR <span>minneadresse</span></h3><div class="val"><div class="leds yellow" id="l-mar"></div><span class="dec" id="v-mar"></span></div></div><div class="port" id="p-mar"></div></div>
+          <div class="mod-row"><div class="mod" id="m-ram" data-tip="16 bytes minne. Både programmet og tallene det regner med ligger her, side om side."><h3>RAM <span id="ram-sub">minne[0]</span></h3><div class="val"><div class="leds" id="l-ram"></div><span class="dec" id="v-ram"></span></div></div><div class="port" id="p-ram"></div></div>
+          <div class="mod-row"><div class="mod" id="m-ir" data-tip="Instruksjonsregisteret holder instruksjonen som utføres nå. De øverste 4 bitene sier hva som skal gjøres, de nederste 4 er argumentet."><h3>IR <span>instruksjon</span></h3><div class="val"><div class="leds orange" id="l-ir-hi"></div><div class="leds cyan" id="l-ir-lo"></div><span class="dec" id="v-ir"></span></div></div><div class="port" id="p-ir"></div></div>
+        </div>
+
+        <div id="bus" data-tip="Bussen er 8 felles ledninger. I hver klokkepuls skriver høyst én del til bussen, og én eller flere leser fra den.">
+          <div id="bus-title">BUSS</div>
+          <div class="leds" id="l-bus"></div>
+          <div id="bus-val"></div>
+          <div id="bus-bits">8 bit</div>
+        </div>
+
+        <div class="side right">
+          <div class="mod-row"><div class="mod" id="m-a" data-tip="A-registeret (akkumulatoren). Her havner svaret på hvert regnestykke."><h3>A <span>register</span></h3><div class="val"><div class="leds cyan" id="l-a"></div><span class="dec" id="v-a"></span></div></div><div class="port" id="p-a"></div></div>
+          <div class="mod-row"><div class="mod" id="m-alu" data-tip="Aritmetisk-logisk enhet: to av 4-bits-adderne fra kapittel 5 koblet sammen til én 8-bits adder. Den regner hele tiden ut A + B (eller A − B), men svaret slippes bare ut på bussen når EO er på."><h3>ALU <span id="alu-sub">A + B</span></h3><div class="val"><div class="leds" id="l-alu"></div><span class="dec" id="v-alu"></span></div><div class="sub"><span class="flag">C <span class="leds orange" id="l-c"></span></span><span class="flag">Z <span class="leds orange" id="l-z"></span></span><span id="flag-note"></span></div></div><div class="port" id="p-alu"></div></div>
+          <div class="mod-row"><div class="mod" id="m-b" data-tip="B-registeret holder det andre tallet ALU-en regner med."><h3>B <span>register</span></h3><div class="val"><div class="leds mag" id="l-b"></div><span class="dec" id="v-b"></span></div></div><div class="port" id="p-b"></div></div>
+          <div class="mod-row"><div class="mod" id="m-out" data-tip="Skjermen viser tallet som sist ble sendt med OUT."><h3>UT <span>skjerm</span></h3><div id="out-display"></div><div id="out-history"></div></div><div class="port" id="p-out"></div></div>
+        </div>
+      </div>
+
+      <div id="ctrl" class="mod" data-tip="Kontrollenheten leser instruksjonen i IR og slår på riktige kontrollsignaler i hvert mikrosteg. Det er den som gjør bytes om til handling.">
+        <h3>KONTROLLENHET <span>mikrosteg og signaler</span></h3>
+        <div id="tsteps"></div>
+        <div id="signals"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="alu-panel">
+      <div class="panel-title"><span>Inne i ALU-en</span><span id="alu-title-op"></span></div>
+      <div id="alu-grid"></div>
+      <p id="alu-note"></p>
+    </div>
+  </section>
+
+  <!-- ══ MEMORY ══ -->
+  <section class="panel" id="mem-col">
+    <div class="panel-title">Minne <span style="text-transform:none;letter-spacing:0">16 × 8 bit</span></div>
+    <table id="mem-table"></table>
+    <p id="mem-legend">Klikk på en bit for å endre den. <span style="color:var(--orange)">●</span> opkode &nbsp;<span style="color:var(--cyan)">●</span> argument &nbsp;<span style="color:var(--green)">●</span> data &nbsp;<span style="color:var(--yellow)">▶</span> PC</p>
+  </section>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<!-- ══ EXPLANATION ══ -->
+<div id="explanation">
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="tab-intro">Fra adder til datamaskin</button>
+    <button class="tab-btn" data-tab="tab-bus">Bussen</button>
+    <button class="tab-btn" data-tab="tab-clock">Klokke og mikrosteg</button>
+    <button class="tab-btn" data-tab="tab-isa">Instruksjonene</button>
+    <button class="tab-btn" data-tab="tab-sub">Minus med pluss</button>
+    <button class="tab-btn" data-tab="tab-try">Prøv selv</button>
+  </div>
+
+  <div id="tab-intro" class="tab-content active">
+    <h2>Fra adder til datamaskin</h2>
+    <p>I kapittel 5 så du hvordan 20 logiske gater legger sammen to 4-bits tall. Det er en kalkulator med én knapp. En <strong>datamaskin</strong> er det samme, pluss tre ting:</p>
+    <ul>
+      <li><strong>Hukommelse</strong> &mdash; registre (A, B, PC, MAR, IR) som husker én byte hver, og en RAM med 16 bytes.</li>
+      <li><strong>En felles vei for data</strong> &mdash; bussen, som flytter én byte om gangen mellom delene.</li>
+      <li><strong>En plan</strong> &mdash; et program i minnet, og en kontrollenhet som leser det og slår av og på de riktige bryterne i riktig rekkefølge.</li>
+    </ul>
+    <p>Det fine er at programmet bare er bytes, akkurat som tallene. Prøv å klikke på bitene i minnet mens programmet kjører &mdash; du kan endre en instruksjon til en annen.</p>
+    <h3>Hvorfor 8 bit og 16 bytes?</h3>
+    <p>Én byte (8 bit) er nok til å skille instruksjon og argument: 4 bit for <em>hva</em> og 4 bit for <em>hvor</em>. 4 bit adresse gir 2<sup>4</sup> = 16 minneceller. Det er lite, men nok til å telle, gange og regne ut Fibonacci-tall. Ekte maskiner gjør nøyaktig det samme, bare med flere bit.</p>
+  </div>
+
+  <div id="tab-bus" class="tab-content">
+    <h2>Bussen</h2>
+    <p>Alle delene er koblet til de samme 8 ledningene. Det sparer enormt med ledninger, men har én regel: <strong>bare én del kan skrive til bussen om gangen</strong>. Ellers ville to deler prøvd å sette samme ledning til både 0 og 1.</p>
+    <p>I diagrammet lyser delen som skriver <span style="color:var(--orange)">oransje</span>, og delene som leser lyser <span style="color:var(--green)">grønt</span>. Hver del har en «ut»-bryter og en «inn»-bryter. Det er disse bryterne kontrollsignalene styrer:</p>
+    <table class="tt" id="sig-table"></table>
+  </div>
+
+  <div id="tab-clock" class="tab-content">
+    <h2>Klokke og mikrosteg</h2>
+    <p>Klokka er en bryter som går av og på hele tiden. Hver gang den slår på (en <strong>puls</strong>), skjer én liten flytting på bussen. En instruksjon tar flere pulser, kalt <strong>mikrosteg</strong>.</p>
+    <h3>Hent (T0 og T1) &mdash; likt for alle instruksjoner</h3>
+    <ol>
+      <li><code>CO MI</code> &mdash; PC skriver adressen til neste instruksjon, MAR leser den.</li>
+      <li><code>RO II CE</code> &mdash; RAM skriver instruksjonen, IR leser den, og PC telles opp.</li>
+    </ol>
+    <h3>Utfør (T2 til T4) &mdash; avhenger av instruksjonen</h3>
+    <p>Eksempel, <code>ADD 14</code>:</p>
+    <ol start="3">
+      <li><code>IO MI</code> &mdash; argumentet 14 går til MAR.</li>
+      <li><code>RO BI</code> &mdash; tallet på adresse 14 går til B.</li>
+      <li><code>EO AI FI</code> &mdash; summen A + B går tilbake til A, og flaggene C og Z lagres.</li>
+    </ol>
+    <p>Kontrollenheten er egentlig bare en tabell: «opkode + mikrosteg &rarr; hvilke signaler». I ekte prosessorer kalles den <em>mikrokode</em>.</p>
+  </div>
+
+  <div id="tab-isa" class="tab-content">
+    <h2>Instruksjonene</h2>
+    <p>Bare 11 instruksjoner, men det er nok til å regne ut alt en datamaskin kan regne ut, gitt nok minne.</p>
+    <table class="tt" id="isa-table"></table>
+    <h3>Assembler</h3>
+    <p>Du skriver én instruksjon per linje. <code>navn:</code> foran en linje lager en merkelapp du kan hoppe til eller lese fra. <code>DB 42</code> legger et rent tall i minnet. Alt etter <code>;</code> er kommentar. Tall kan skrives som <code>12</code>, <code>0xC</code> eller <code>0b1100</code>.</p>
+  </div>
+
+  <div id="tab-sub" class="tab-content">
+    <h2>Minus med pluss</h2>
+    <p>ALU-en har bare en adder. Hvordan kan den trekke fra? Trikset heter <strong>toerkomplement</strong>:</p>
+    <p><code>A − B = A + (snu alle bitene i B) + 1</code></p>
+    <p>Når SU-signalet er på, går hver bit i B gjennom en XOR-gate som snur den, og menten inn i den nederste adderen settes til 1. Ingen ny krets &mdash; bare 8 XOR-gater til.</p>
+    <h3>Eksempel: 7 − 5</h3>
+    <table class="tt">
+      <tr><th></th><th>binært</th><th>desimal</th></tr>
+      <tr><td>A</td><td><code>00000111</code></td><td>7</td></tr>
+      <tr><td>B snudd</td><td><code>11111010</code></td><td>250</td></tr>
+      <tr><td>+ 1</td><td><code>00000001</code></td><td>1</td></tr>
+      <tr><td>Sum</td><td><code>1 00000010</code></td><td>258 &rarr; 2 (mente 1)</td></tr>
+    </table>
+    <p>Menten som faller ut på venstre side kastes, og svaret er 2. Mente = 1 betyr her at A var minst like stor som B. Velg <code>Nedtelling</code> og se på ALU-panelet når SUB utføres.</p>
+  </div>
+
+  <div id="tab-try" class="tab-content">
+    <h2>Prøv selv</h2>
+    <ol>
+      <li><strong>Tell med 7:</strong> Endre <code>tre: DB 3</code> i «Tell med 3». Hvor mange tall rekker den å vise?</li>
+      <li><strong>Gange:</strong> Endre «3 × 5» til 12 × 12. Hva skjer med 13 × 20, og hvorfor?</li>
+      <li><strong>Selvendrende kode:</strong> Lag et program som bruker <code>STA</code> til å skrive over sin egen <code>HLT</code>, slik at det fortsetter.</li>
+      <li><strong>Del:</strong> Skriv et program som deler 100 på 7 ved å trekke fra til svaret blir negativt (menten blir 0). Hvor mange ganger gikk det?</li>
+      <li><strong>Utfordring:</strong> Lag Fibonacci som også viser 233. (Hint: sjekk menten på en annen plass.)</li>
+    </ol>
+    <p>Trykk <strong>Kopier lenke</strong> for å dele programmet ditt. Hele koden ligger i lenken.</p>
+  </div>
+</div>
+
+<div id="chapter-foot"></div>
+<script src="felles.js"></script>
+<script>Felles.init('datamaskin');</script>
+<script src="cpu.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const SPEEDS=[1,2,4,8,15,30,60,120,250,1000];
+
+let cpu, asm, baseMem, lastEv=null, timer=null, kinds=[], labelAt={}, manualEdit=false, loadedSrc='';
+
+// ══════════════════════════════════════════
+//  LED HELPERS
+// ══════════════════════════════════════════
+function makeLeds(el,n,gapAt){
+  el.innerHTML='';
+  for(let i=n-1;i>=0;i--){const d=document.createElement('span');d.className='led'+(gapAt!==undefined&&i===gapAt?' gap':'');d.dataset.bit=i;el.appendChild(d)}
+}
+function setLeds(el,val){
+  el.querySelectorAll('.led').forEach(d=>d.classList.toggle('on',val!==null&&((val>>+d.dataset.bit)&1)===1));
+}
+const bin=(v,n)=>v.toString(2).padStart(n,'0');
+
+// ══════════════════════════════════════════
+//  BUILD
+// ══════════════════════════════════════════
+function build(){
+  makeLeds($('l-pc'),4);makeLeds($('l-mar'),4);makeLeds($('l-ram'),8,3);
+  makeLeds($('l-ir-hi'),4);makeLeds($('l-ir-lo'),4);
+  makeLeds($('l-a'),8,3);makeLeds($('l-b'),8,3);makeLeds($('l-alu'),8,3);
+  makeLeds($('l-c'),1);makeLeds($('l-z'),1);makeLeds($('l-bus'),8);
+  // Bus LEDs top = bit 7
+  const tsteps=$('tsteps');tsteps.innerHTML='';
+  for(let i=0;i<5;i++){const s=document.createElement('span');s.className='tstep'+(i<2?' fetch':'');s.id='ts-'+i;s.textContent='T'+i;tsteps.appendChild(s)}
+  const ph=document.createElement('span');ph.id='tphase';tsteps.appendChild(ph);
+  const sigs=$('signals');sigs.innerHTML='';
+  BB.SIGNAL_ORDER.forEach(k=>{const s=document.createElement('span');s.className='sig';s.id='sig-'+k;s.textContent=k;s.dataset.tip=k+': '+BB.SIGNALS[k];sigs.appendChild(s)});
+
+  // Memory table
+  const mt=$('mem-table');mt.innerHTML='';
+  for(let a=0;a<16;a++){
+    const tr=document.createElement('tr');tr.id='mr-'+a;
+    tr.innerHTML=`<td class="m-addr">${bin(a,4)}<small>${a}</small></td><td class="m-bits"><span class="leds hi"></span> <span class="leds lo"></span></td><td class="m-asm"></td>`;
+    makeLeds(tr.querySelector('.hi'),4);makeLeds(tr.querySelector('.lo'),4);
+    tr.querySelectorAll('.hi .led').forEach(d=>d.dataset.bit=+d.dataset.bit+4);
+    tr.querySelectorAll('.m-bits .led').forEach(d=>d.addEventListener('click',()=>toggleBit(a,+d.dataset.bit)));
+    mt.appendChild(tr);
+  }
+
+  // ALU grid
+  const g=$('alu-grid');g.innerHTML='';
+  const rows=[['c','Mente','var(--orange)'],['a','A','var(--cyan)'],['b','B','var(--mag)'],['sep'],['s','Sum','var(--green)']];
+  rows.forEach(([k,l,c])=>{
+    if(k==='sep'){const d=document.createElement('div');d.className='alu-sep';g.appendChild(d);return}
+    const lab=document.createElement('div');lab.className='alu-label';lab.style.color=c;lab.id='alu-l-'+k;lab.textContent=l;g.appendChild(lab);
+    for(let i=8;i>=0;i--){const d=document.createElement('div');d.className='alu-cell';d.id=`alu-${k}${i}`;g.appendChild(d)}
+  });
+
+  // Tables in explanation
+  const it=$('isa-table');
+  it.innerHTML='<tr><th>Instruksjon</th><th>Opkode</th><th>Hva den gjør</th><th>Mikrosteg etter henting</th></tr>'+
+    Object.entries(BB.OPS).map(([n,op])=>{
+      const st=(n==='JC'||n==='JZ')?'IO J (bare hvis flagget er 1)':(n==='HLT'?'HLT':((BB.stepsFor({ir:op<<4,flags:{c:1,z:1}}).slice(2).map(s=>s.join(' ')).join(' → '))||'–'));
+      return `<tr><td><code>${n}${BB.NO_ARG.has(n)?'':' n'}</code></td><td><code>${bin(op,4)}</code></td><td>${BB.INFO[n]}</td><td><code>${st}</code></td></tr>`}).join('');
+  $('sig-table').innerHTML='<tr><th>Signal</th><th>Betydning</th></tr>'+BB.SIGNAL_ORDER.map(k=>`<tr><td><code>${k}</code></td><td>${BB.SIGNALS[k]}</td></tr>`).join('');
+
+  // Program select
+  const sel=$('prog-select');
+  BB.PROGRAMS.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o)});
+  const o=document.createElement('option');o.value='egen';o.textContent='Eget program';sel.appendChild(o);
+}
+
+// ══════════════════════════════════════════
+//  PROGRAM / ASSEMBLER
+// ══════════════════════════════════════════
+function checkSource(){
+  const src=$('editor').value;
+  const r=BB.assemble(src);
+  const st=$('asm-status');
+  if(r.errors.length){
+    st.className='';
+    st.innerHTML=r.errors.slice(0,4).map(e=>`<span class="err">Linje ${e.line}: ${esc(e.msg)}</span>`).join('');
+    $('btn-load').disabled=true;
+  }else{
+    const used=r.kinds.filter(k=>k!=='empty').length;
+    st.className='ok';
+    st.textContent=src===loadedSrc&&!manualEdit?`✓ Lastet inn · ${used} av 16 bytes`:`✓ ${used} av 16 bytes · klar til å lastes inn`;
+    $('btn-load').disabled=false;
+  }
+  return r;
+}
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+
+function loadProgram(){
+  const r=BB.assemble($('editor').value);
+  if(r.errors.length)return;
+  stop();
+  asm=r;kinds=r.kinds.slice();
+  labelAt={};for(const[k,v]of Object.entries(r.labels))labelAt[v]=(labelAt[v]?labelAt[v]+', ':'')+k;
+  baseMem=r.mem.slice();cpu=BB.createCPU(baseMem);
+  lastEv=null;manualEdit=false;loadedSrc=$('editor').value;
+  $('manual-note').style.display='none';
+  setDesc('Programmet er lastet inn. Trykk <strong>Mikrosteg</strong> eller <strong>Kjør</strong>.');
+  checkSource();render();
+}
+
+function selectProgram(id){
+  const p=BB.PROGRAMS.find(x=>x.id===id);
+  if(p){$('editor').value=p.src;$('prog-about').textContent=p.about}
+  else $('prog-about').textContent='Skriv ditt eget program. Se fanen «Instruksjonene» under.';
+  loadProgram();
+}
+
+function toggleBit(addr,bit){
+  cpu.mem[addr]^=(1<<bit);baseMem[addr]^=(1<<bit);
+  if(kinds[addr]==='empty')kinds[addr]='code';
+  manualEdit=true;$('manual-note').style.display='block';
+  checkSource();render();
+}
+
+// ── Share link ──
+function encodeSrc(s){const b=new TextEncoder().encode(s);let bs='';b.forEach(x=>bs+=String.fromCharCode(x));return btoa(bs).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function decodeSrc(s){try{const bs=atob(s.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(bs,c=>c.charCodeAt(0)))}catch(e){return null}}
+function share(){
+  const url=location.href.split('#')[0]+'#kode='+encodeSrc($('editor').value);
+  history.replaceState(null,'',url);
+  const btn=$('btn-share');
+  const done=ok=>{btn.textContent=ok?'Lenke kopiert ✓':'Lenken står i adressefeltet';setTimeout(()=>btn.textContent='Kopier lenke',2200)};
+  if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>done(true),()=>done(false));else done(false);
+}
+
+// ══════════════════════════════════════════
+//  RUN CONTROL
+// ══════════════════════════════════════════
+function tickClock(){const c=$('clock');c.classList.add('tick');setTimeout(()=>c.classList.remove('tick'),Math.min(120,400/SPEEDS[+$('speed').value]+20))}
+function micro(){
+  if(cpu.halted){setDesc('Datamaskinen har stoppet (HLT). Trykk <strong>Nullstill</strong> for å kjøre programmet igjen.');stop();return}
+  lastEv=BB.step(cpu);tickClock();
+  if(lastEv&&lastEv.desc)setDesc(lastEv.desc);
+  render();
+  if(cpu.halted)stop();
+}
+function instr(){
+  if(cpu.halted){micro();return}
+  const evs=BB.stepInstruction(cpu);tickClock();
+  lastEv=evs[evs.length-1]||null;
+  if(lastEv){setDesc(`<strong>${BB.disassemble(cpu.ir)}</strong> utført på ${evs.length} mikrosteg. `+(lastEv.desc||''))}
+  render();
+  if(cpu.halted)stop();
+}
+function run(){
+  if(timer){stop();return}
+  if(cpu.halted)reset();
+  $('btn-run').textContent='Pause';
+  schedule();
+}
+function schedule(){
+  const hz=SPEEDS[+$('speed').value];
+  const perTick=hz>60?Math.round(hz/60):1;
+  const delay=hz>60?1000/60:1000/hz;
+  timer=setTimeout(()=>{
+    for(let i=0;i<perTick&&!cpu.halted;i++){lastEv=BB.step(cpu);if(lastEv&&lastEv.desc&&perTick===1)setDesc(lastEv.desc)}
+    tickClock();render();
+    if(cpu.halted){setDesc(lastEv&&lastEv.desc?lastEv.desc:'Ferdig.');stop();return}
+    if(timer)schedule();
+  },delay);
+}
+function stop(){if(timer){clearTimeout(timer);timer=null}$('btn-run').textContent='Kjør'}
+function reset(){
+  stop();
+  // Programmet slik det ble lastet inn, med eventuelle endringer gjort for hånd
+  cpu=BB.createCPU(baseMem);
+  lastEv=null;setDesc('Nullstilt. PC = 0, og registrene er tømt.');render();
+}
+function setDesc(h){$('step-desc').innerHTML=h}
+
+// ══════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════
+function render(){
+  const ev=lastEv;
+  const writer=ev?ev.writer:null, readers=ev?ev.readers:[];
+  const mods=['pc','mar','ram','ir','a','alu','b','out'];
+  mods.forEach(m=>{
+    const mod=$('m-'+m),port=$('p-'+m);
+    const w=writer===m,r=readers.includes(m);
+    mod.classList.toggle('write',w);mod.classList.toggle('read',r);
+    port.className='port'+(w?' write':r?' read':'');
+  });
+
+  // Registers
+  setLeds($('l-pc'),cpu.pc);$('v-pc').textContent=cpu.pc;
+  setLeds($('l-mar'),cpu.mar);$('v-mar').textContent=cpu.mar;
+  const ram=cpu.mem[cpu.mar];
+  setLeds($('l-ram'),ram);$('v-ram').textContent=ram;$('ram-sub').textContent=`minne[${cpu.mar}]`;
+  setLeds($('l-ir-hi'),cpu.ir>>4);setLeds($('l-ir-lo'),cpu.ir&15);
+  $('v-ir').textContent=ev||cpu.cycles?BB.disassemble(cpu.ir):'–';
+  setLeds($('l-a'),cpu.a);$('v-a').textContent=cpu.a;
+  setLeds($('l-b'),cpu.b);$('v-b').textContent=cpu.b;
+
+  // ALU: show the event's computation if it ran, otherwise what it would compute now
+  const nextSig=cpu.halted?[]:(BB.stepsFor(cpu)[cpu.t]||[]);
+  const opName=BB.decode(cpu.ir).name;
+  const sub=ev&&ev.signals.includes('EO')?ev.signals.includes('SU'):(nextSig.includes('SU')||opName==='SUB');
+  const al=ev&&ev.signals.includes('EO')?ev.alu:BB.alu(cpu.a,cpu.b,sub);
+  setLeds($('l-alu'),al.result);$('v-alu').textContent=al.result;
+  $('alu-sub').textContent=sub?'A − B':'A + B';
+  setLeds($('l-c'),cpu.flags.c);setLeds($('l-z'),cpu.flags.z);
+  $('flag-note').textContent='';
+
+  // Bus
+  const busOn=ev&&ev.bus!==null&&ev.bus!==undefined;
+  setLeds($('l-bus'),busOn?ev.bus:null);
+  $('bus-val').textContent=busOn?ev.bus:'';
+  $('bus').classList.toggle('active',!!busOn);
+
+  // Output
+  $('out-display').textContent=cpu.out===null?'—':cpu.out;
+  const h=cpu.outputs.slice(-24);
+  $('out-history').textContent=cpu.outputs.length>1?(cpu.outputs.length>24?'… ':'')+h.join(' '):'';
+
+  // Control unit
+  const steps=BB.stepsFor(cpu);
+  const shownT=ev?ev.t:-1;
+  for(let i=0;i<5;i++){
+    const s=$('ts-'+i);
+    s.classList.toggle('on',i===shownT);
+    s.classList.toggle('skip',ev&&ev.t>=2&&i>=BB.stepsFor({ir:cpu.ir,flags:cpu.flags}).length&&i!==shownT);
+  }
+  $('tphase').textContent=shownT<0?'':shownT<2?'Hent':'Utfør '+(BB.decode(cpu.ir).name||'');
+  const active=new Set(ev?ev.signals:[]);
+  BB.SIGNAL_ORDER.forEach(k=>$('sig-'+k).classList.toggle('on',active.has(k)));
+
+  renderMemory(ev);
+  renderAlu(al,sub);
+
+  $('c-cycles').textContent=cpu.cycles;$('c-instr').textContent=cpu.instructions;
+}
+
+function renderMemory(ev){
+  for(let a=0;a<16;a++){
+    const tr=$('mr-'+a),v=cpu.mem[a];
+    tr.classList.toggle('pc',a===cpu.pc&&!cpu.halted);
+    tr.classList.toggle('mar',a===cpu.mar);
+    tr.classList.toggle('write',!!(ev&&ev.readers.includes('ram')&&ev.address===a));
+    tr.classList.toggle('read',!!(ev&&ev.writer==='ram'&&ev.address===a));
+    const isData=kinds[a]==='data';
+    tr.querySelector('.hi').className='leds hi'+(isData?' data':'');
+    tr.querySelector('.lo').className='leds lo'+(isData?' data':'');
+    setLeds(tr.querySelector('.hi'),v);setLeds(tr.querySelector('.lo'),v&15);
+    const cell=tr.querySelector('.m-asm');
+    const lbl=labelAt[a]?`<span class="lbl">${esc(labelAt[a])}:</span>`:'';
+    if(kinds[a]==='empty'&&v===0){cell.className='m-asm empty';cell.innerHTML=lbl+'·'}
+    else if(isData){cell.className='m-asm';cell.innerHTML=lbl+`<span class="num">${v}</span>`}
+    else{cell.className='m-asm';cell.innerHTML=lbl+esc(BB.disassemble(v))}
+  }
+}
+
+function renderAlu(al,sub){
+  // Bitwise ripple carry, same as chapter 1 but 8 bits
+  let c=al.cin;const carries=[c],sums=[];
+  for(let i=0;i<8;i++){const ai=(al.a>>i)&1,bi=(al.b>>i)&1;sums.push(ai^bi^c);c=(ai&bi)|((ai^bi)&c);carries.push(c)}
+  for(let i=0;i<=8;i++){
+    const set=(k,val,on,blank)=>{const e=$(`alu-${k}${i}`);e.textContent=blank?'':val;e.className='alu-cell'+(blank?' blank':on?` ${k}1`:'')};
+    set('c',carries[i],carries[i]===1,i===0&&!sub);
+    set('a',i<8?(al.a>>i)&1:'',i<8&&((al.a>>i)&1),i===8);
+    set('b',i<8?(al.b>>i)&1:'',i<8&&((al.b>>i)&1),i===8);
+    set('s',i<8?sums[i]:carries[8],i<8?sums[i]===1:carries[8]===1,false);
+  }
+  $('alu-l-b').textContent=sub?'B snudd':'B';
+  $('alu-l-c').textContent=sub?'Mente (+1)':'Mente';
+  const bOrig=sub?(~al.b&255):al.b;
+  $('alu-title-op').textContent=sub?`${al.a} − ${bOrig}`:`${al.a} + ${al.b}`;
+  const lastCol='Kolonnen lengst til venstre er menten ut, C-flagget.';
+  $('alu-note').innerHTML=sub
+    ?`Minus er pluss: A + (B med alle bitene snudd) + 1. <strong>${al.a} − ${bOrig} = ${al.result}</strong>${al.carry?'':` (A var mindre enn B, så svaret «går rundt» til ${al.result}, og menten blir 0)`}. ${lastCol}`
+    :`Samme kolonne-for-kolonne-addisjon som i kapittel 5, bare med 8 bits. <strong>${al.a} + ${al.b} = ${al.a+al.b}</strong>${al.carry?`, men bare ${al.result} får plass i 8 bits`:''}. ${lastCol}`;
+}
+
+// ══════════════════════════════════════════
+//  EVENTS
+// ══════════════════════════════════════════
+function bind(){
+  $('btn-micro').onclick=()=>{stop();micro()};
+  $('btn-instr').onclick=()=>{stop();instr()};
+  $('btn-run').onclick=run;
+  $('btn-reset').onclick=reset;
+  $('btn-load').onclick=loadProgram;
+  $('btn-share').onclick=share;
+  $('prog-select').onchange=e=>selectProgram(e.target.value);
+  $('editor').addEventListener('input',()=>{$('prog-select').value='egen';$('prog-about').textContent='Skriv ditt eget program. Se fanen «Instruksjonene» under.';checkSource()});
+  $('editor').addEventListener('keydown',e=>{
+    if(e.key==='Tab'){e.preventDefault();const t=e.target,s=t.selectionStart;t.setRangeText('\t',s,t.selectionEnd,'end');checkSource()}
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();loadProgram()}
+  });
+  $('speed').addEventListener('input',updSpeed);
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest('textarea,input,select,button'))return;
+    if(e.key===' '){e.preventDefault();stop();micro()}
+    else if(e.key==='Enter'){e.preventDefault();stop();instr()}
+    else if(e.key==='k'||e.key==='K')run();
+    else if(e.key==='n'||e.key==='N')reset();
+  });
+  document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('.tab-btn,.tab-content').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');$(b.dataset.tab).classList.add('active');
+  });
+  // Tooltips
+  const tip=$('tooltip');
+  document.addEventListener('mousemove',e=>{
+    const t=e.target.closest('[data-tip]');
+    if(!t){tip.style.display='none';return}
+    tip.style.display='block';tip.textContent=t.dataset.tip;
+    const x=Math.min(e.clientX+12,innerWidth-250);
+    tip.style.left=x+'px';tip.style.top=(e.clientY+14)+'px';
+  });
+}
+function updSpeed(){const hz=SPEEDS[+$('speed').value];$('speed-lbl').textContent=hz>=1000?'1 kHz':hz+' Hz'}
+
+// ── Init ──
+build();bind();updSpeed();
+const m=location.hash.match(/kode=([\w-]+)/);
+const shared=m?decodeSrc(m[1]):null;
+if(shared){$('editor').value=shared;$('prog-select').value='egen';$('prog-about').textContent='Et delt program. Endre det, eller velg et eksempel over.';loadProgram()}
+else selectProgram('tell');
+})();
+</script>
+</body>
+</html>

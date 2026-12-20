@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bits &amp; Bytes — Binære tall</title>
+<link rel="stylesheet" href="felles.css">
+<style>
+.section-title{max-width:1000px;margin:22px auto 6px;padding:0 14px;color:var(--green);font-size:.95rem;letter-spacing:1px}
+.section-title small{display:block;color:var(--mid);font-family:var(--sans);font-size:.74rem;letter-spacing:0;margin-top:3px;font-weight:normal}
+.box{max-width:1000px;margin:0 auto;padding:0 12px}
+#board{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px 0}
+.bit{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;user-select:none;border:none;background:none;font-family:inherit;color:inherit;padding:4px}
+.bit:focus{outline:none}
+.bit:focus-visible .bulb{outline:2px solid #fff;outline-offset:3px}
+.bit .pv{font-size:.82rem;color:var(--dim);transition:color .2s}
+.bit .bulb{width:54px;height:54px;border-radius:50%;background:#140a0a;border:2px solid #3a1a1a;display:flex;align-items:center;justify-content:center;font-size:1.3rem;color:#553;transition:all .18s}
+.bit.on .bulb{background:radial-gradient(circle at 40% 35%,#fffbe0,var(--yellow) 45%,#b08a00);border-color:var(--yellow);color:#4a3a00;box-shadow:0 0 16px #ffe06688}
+.bit.on .pv{color:var(--yellow)}
+.bit .pw{font-size:.58rem;color:#334}
+.bit.gapr{margin-right:14px}
+.bit.off-range{opacity:.15;pointer-events:none}
+@media (max-width:620px){.bit .bulb{width:34px;height:34px;font-size:.9rem}#board{gap:3px}.bit.gapr{margin-right:6px}}
+#readout{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
+.ro{text-align:center}
+.ro .lbl{font-size:.6rem;color:var(--dim);letter-spacing:1px}
+.ro .v{font-size:1.9rem;color:var(--green);text-shadow:0 0 10px #00ff8844}
+.ro .v.hex{color:var(--orange);text-shadow:0 0 10px #ffaa3344}
+.ro .v.bin{color:var(--yellow);text-shadow:none;letter-spacing:3px;font-size:1.5rem}
+#sum{text-align:center;font-family:var(--mono);color:var(--mid);font-size:.85rem;margin-top:8px;min-height:1.3em}
+#sum b{color:var(--yellow);font-weight:normal}
+.ctrl{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center;font-family:var(--sans);font-size:.72rem;color:var(--mid)}
+.ctrl input[type=range]{accent-color:var(--green);width:120px}
+#nbits-txt{text-align:center;font-family:var(--sans);font-size:.76rem;color:var(--mid);margin-top:6px}
+#nbits-txt b{color:var(--green);font-weight:normal}
+
+#target{font-size:2.4rem;color:var(--cyan);text-align:center;text-shadow:0 0 12px #00ccff44}
+#game-fb{text-align:center;font-family:var(--sans);font-size:.8rem;min-height:1.4em;color:var(--mid)}
+#game-fb.ok{color:var(--green)}
+#game-stats{text-align:center;font-family:var(--sans);font-size:.7rem;color:var(--dim);margin-top:4px}
+#game-stats b{color:var(--green);font-weight:normal}
+
+#bits-in{background:#070712;border:1px solid #223;color:var(--bright);font-family:var(--mono);font-size:1rem;padding:6px 8px;border-radius:5px;width:220px}
+#bits-out{font-family:var(--sans);font-size:.85rem;color:var(--mid);margin-top:8px;line-height:1.6}
+#bits-out b{color:var(--green);font-weight:normal;font-family:var(--mono);font-size:1rem}
+.ex{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+
+<header class="bb-header">
+  <a class="brand" href="index.html">BITS &amp; BYTES</a>
+  <h1>Binære tall</h1>
+  <p class="lead">En bryter kan bare være av eller på. Hvordan kan da en datamaskin regne med 74, eller 8 milliarder? Svaret er å sette mange brytere etter hverandre, akkurat som sifrene i et vanlig tall.</p>
+</header>
+<nav id="chapter-nav"></nav>
+
+<h2 class="section-title">Lampebrettet<small>Hver lampe er en bit. Klikk for å slå av og på, og se hva tallet blir.</small></h2>
+<div class="box">
+  <div class="panel">
+    <div id="board"></div>
+    <div id="sum"></div>
+    <div id="readout">
+      <div class="ro"><div class="lbl">BINÆRT</div><div class="v bin" id="r-bin"></div></div>
+      <div class="ro"><div class="lbl">DESIMALT</div><div class="v" id="r-dec"></div></div>
+      <div class="ro"><div class="lbl">HEKSADESIMALT</div><div class="v hex" id="r-hex"></div></div>
+    </div>
+    <div class="ctrl">
+      <button class="btn" id="b-dec">− 1</button>
+      <button class="btn" id="b-inc">+ 1</button>
+      <button class="btn primary" id="b-count">Tell automatisk</button>
+      <button class="btn" id="b-clear">Nullstill</button>
+      <span style="margin-left:10px">Antall bits:</span><input type="range" id="nbits" min="1" max="8" value="8"><span id="nbits-v" style="color:var(--green)">8</span>
+    </div>
+    <div id="nbits-txt"></div>
+  </div>
+</div>
+
+<h2 class="section-title">Treff tallet<small>Slå på riktige lamper for å lage tallet. Tips: begynn med den største lampen som ikke blir for stor.</small></h2>
+<div class="box">
+  <div class="panel">
+    <div id="target"></div>
+    <div id="game-fb"></div>
+    <div class="ctrl"><button class="btn primary" id="g-start">Start spillet</button><button class="btn" id="g-skip" style="display:none">Hopp over</button></div>
+    <div id="game-stats"></div>
+  </div>
+</div>
+
+<h2 class="section-title">Hvor mange bits trengs?<small>Hver ekstra bit dobler hvor mange tall du kan lage. Skriv et tall og se.</small></h2>
+<div class="box">
+  <div class="panel">
+    <input id="bits-in" type="text" inputmode="numeric" value="8200000000" aria-label="Et tall">
+    <div class="ex" id="examples"></div>
+    <div id="bits-out"></div>
+  </div>
+</div>
+
+<div class="explanation">
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="t-plass">Plassverdi</button>
+    <button class="tab-btn" data-tab="t-dobl">Dobling</button>
+    <button class="tab-btn" data-tab="t-hex">Heksadesimalt</button>
+    <button class="tab-btn" data-tab="t-neg">Negative tall</button>
+    <button class="tab-btn" data-tab="t-fing">Tell på fingrene</button>
+  </div>
+  <div id="t-plass" class="tab-content active">
+    <h2>Plassverdi</h2>
+    <p>I tallet <code>374</code> betyr 3-tallet «tre hundre» fordi det står på hundrerplassen. Hver plass er verdt <strong>10 ganger</strong> mer enn plassen til høyre: 1, 10, 100, 1000 …</p>
+    <p>Binært er det samme, bare med <strong>2</strong> i stedet for 10. Hver plass er verdt det dobbelte av plassen til høyre: 1, 2, 4, 8, 16, 32, 64, 128. Og hver plass kan bare ha 0 eller 1.</p>
+    <table class="tt"><tr><th>Plass</th><th>7</th><th>6</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th><th>0</th></tr><tr><td>Verdi</td><td>128</td><td>64</td><td>32</td><td>16</td><td>8</td><td>4</td><td>2</td><td>1</td></tr><tr><td>74 =</td><td>0</td><td class="on">1</td><td>0</td><td>0</td><td class="on">1</td><td>0</td><td class="on">1</td><td>0</td></tr></table>
+    <p>8 bits kalles en <strong>byte</strong>. Den kan holde tallene 0 til 255.</p>
+  </div>
+  <div id="t-dobl" class="tab-content">
+    <h2>Dobling</h2>
+    <p>Hver bit du legger til, dobler antallet tall. Det går fort:</p>
+    <table class="tt"><tr><th>Bits</th><th>Antall tall</th><th>Nok til …</th></tr>
+      <tr><td>1</td><td>2</td><td>ja/nei</td></tr>
+      <tr><td>4</td><td>16</td><td>et siffer i heks</td></tr>
+      <tr><td>8</td><td>256</td><td>en bokstav (kapittel 8)</td></tr>
+      <tr><td>16</td><td>65 536</td><td>alle tegn i de fleste språk</td></tr>
+      <tr><td>24</td><td>16,7 millioner</td><td>alle farger på en skjerm</td></tr>
+      <tr><td>33</td><td>8,6 milliarder</td><td>et nummer til hvert menneske</td></tr>
+      <tr><td>64</td><td>18 trillioner</td><td>det en moderne prosessor regner med</td></tr>
+    </table>
+    <p>Det er historien om sjakkbrettet: ett riskorn på første rute, to på neste, fire på neste … På rute 64 ligger det over 9 trillioner riskorn, mer ris enn verden har dyrket.</p>
+  </div>
+  <div id="t-hex" class="tab-content">
+    <h2>Heksadesimalt</h2>
+    <p>Lange rekker med 0 og 1 er vanskelige å lese. Derfor deler vi dem i grupper på 4 bits. 4 bits gir 16 muligheter, og hver gruppe skrives med ett tegn: <code>0–9</code> og så <code>A–F</code> for 10–15.</p>
+    <table class="tt"><tr><th>Binært</th><th>Heks</th><th>Desimalt</th></tr>
+      <tr><td>0000</td><td>0</td><td>0</td></tr><tr><td>1001</td><td>9</td><td>9</td></tr><tr><td>1010</td><td>A</td><td>10</td></tr><tr><td>1100</td><td>C</td><td>12</td></tr><tr><td>1111</td><td>F</td><td>15</td></tr></table>
+    <p>En byte blir alltid nøyaktig to heks-tegn: <code>0100 1010</code> = <code>4A</code> = 74. Du har sett heks før: fargekoder på nettsider som <code>#FF6600</code> er tre bytes for rødt, grønt og blått.</p>
+  </div>
+  <div id="t-neg" class="tab-content">
+    <h2>Negative tall</h2>
+    <p>Datamaskinen har ingen minus-lampe. Trikset er å la den øverste biten telle <strong>negativt</strong>: i en byte er den verdt −128 i stedet for 128.</p>
+    <p>Da blir <code>11111111</code> = −128 + 127 = <strong>−1</strong>, og <code>10000000</code> = <strong>−128</strong>. Dette heter <em>toerkomplement</em>, og det smarte er at vanlig addisjon fortsatt virker. Det er derfor datamaskinen i kapittel 7 kan trekke fra med en adder.</p>
+  </div>
+  <div id="t-fing" class="tab-content">
+    <h2>Tell på fingrene</h2>
+    <p>Med fem fingre og vanlig telling kommer du til 5. Bruker du hver finger som en bit (tommel = 1, pekefinger = 2, langfinger = 4, ringfinger = 8, lillefinger = 16), kommer du til <strong>31</strong> på én hånd, og <strong>1023</strong> på to.</p>
+    <p>Prøv å vise 4 på denne måten. (Pass på hvem som ser på.)</p>
+  </div>
+</div>
+
+<div id="chapter-foot"></div>
+
+<script src="felles.js"></script>
+<script>
+(function(){
+'use strict';
+Felles.init('binar');
+const $=id=>document.getElementById(id);
+let val=74,nbits=8,countTimer=null,game=null;
+
+// ══════════ Board ══════════
+const board=$('board');
+for(let i=7;i>=0;i--){
+  const b=document.createElement('button');b.className='bit'+(i===4?' gapr':'');b.dataset.i=i;
+  b.setAttribute('aria-label',`Bit ${i}, verdi ${1<<i}`);
+  b.innerHTML=`<span class="pv">${1<<i}</span><span class="bulb">0</span><span class="pw">2<sup>${i}</sup></span>`;
+  b.onclick=()=>{stopCount();val^=(1<<i);render()};
+  board.appendChild(b);
+}
+function max(){return(1<<nbits)-1}
+function render(){
+  val&=max();
+  board.querySelectorAll('.bit').forEach(b=>{const i=+b.dataset.i,on=(val>>i)&1;b.classList.toggle('on',!!on);b.classList.toggle('off-range',i>=nbits);b.querySelector('.bulb').textContent=on;b.setAttribute('aria-pressed',!!on)});
+  $('r-bin').textContent=val.toString(2).padStart(nbits,'0').replace(/(\d{4})(?=\d)/g,'$1 ');
+  $('r-dec').textContent=val;
+  $('r-hex').textContent=val.toString(16).toUpperCase().padStart(Math.ceil(nbits/4),'0');
+  const parts=[];for(let i=nbits-1;i>=0;i--)if((val>>i)&1)parts.push(1<<i);
+  $('sum').innerHTML=parts.length>1?parts.map(p=>`<b>${p}</b>`).join(' + ')+' = '+val:parts.length?`Bare <b>${parts[0]}</b>`:'Alle lampene er av: 0';
+  $('nbits-txt').innerHTML=`Med <b>${nbits}</b> ${nbits===1?'bit':'bits'} kan du lage <b>${max()+1}</b> forskjellige tall, fra 0 til ${max()}.${nbits===8?' Det er én <b>byte</b>.':nbits===4?' Det er en «nibble», og ett heks-siffer.':''}`;
+  if(game)checkGame();
+}
+$('b-inc').onclick=()=>{stopCount();val=(val+1)&max();render()};
+$('b-dec').onclick=()=>{stopCount();val=(val-1)&max();render()};
+$('b-clear').onclick=()=>{stopCount();val=0;render()};
+$('b-count').onclick=()=>{if(countTimer){stopCount();return}$('b-count').textContent='Stopp';countTimer=setInterval(()=>{val=(val+1)&max();render()},nbits>5?120:400)};
+function stopCount(){if(countTimer){clearInterval(countTimer);countTimer=null}$('b-count').textContent='Tell automatisk'}
+$('nbits').oninput=e=>{nbits=+e.target.value;$('nbits-v').textContent=nbits;if(countTimer){stopCount();$('b-count').click()}render()};
+render();
+
+// ══════════ Game ══════════
+let stats={hit:0,start:0};
+function newTarget(){
+  let t;do{t=1+Math.floor(Math.random()*max())}while(game&&t===game.t);
+  game={t,start:performance.now()};
+  $('target').textContent=t;
+  $('game-fb').className='';$('game-fb').textContent='Lag dette tallet på lampebrettet over.';
+  $('g-skip').style.display='';
+  if(val===t){val=0;render()}
+}
+function checkGame(){
+  if(val!==game.t)return;
+  const s=((performance.now()-game.start)/1000).toFixed(1).replace('.',',');
+  stats.hit++;
+  $('game-fb').className='ok';$('game-fb').textContent=`Riktig! ${game.t} = ${game.t.toString(2)} (${s} sekunder)`;
+  $('game-stats').innerHTML=`<b>${stats.hit}</b> tall truffet`;
+  const g=game;game=null;
+  setTimeout(()=>{if(!game&&g){val=0;game={};newTarget()}},1400);
+}
+$('g-start').onclick=()=>{$('g-start').textContent='Nytt tall';val=0;game={};render();newTarget();document.querySelector('.bit:not(.off-range)').scrollIntoView({behavior:'smooth',block:'center'})};
+$('g-skip').onclick=()=>{$('game-fb').textContent=`${game.t} = ${game.t.toString(2).padStart(nbits,'0')}`;setTimeout(newTarget,1600)};
+
+// ══════════ Bits needed ══════════
+const EX=[['En terning',6],['Bokstaver A–Å',29],['Elever på skolen',450],['Folk i Norge',5600000],['Mennesker på jorda',8200000000],['Sandkorn på jorda (ca.)','7500000000000000000']];
+EX.forEach(([n,v])=>{const b=document.createElement('button');b.className='btn';b.textContent=n;b.onclick=()=>{$('bits-in').value=v;calc()};$('examples').appendChild(b)});
+function calc(){
+  const raw=$('bits-in').value.replace(/[\s.,]/g,'');
+  if(!/^\d+$/.test(raw)||raw==='0'){$('bits-out').textContent='Skriv et helt tall større enn 0.';return}
+  const n=BigInt(raw);
+  // number of distinct values = n, so we need bits such that 2^bits >= n
+  let bits=0n,cap=1n;while(cap<n){cap*=2n;bits++}
+  const fmt=x=>x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  const bytes=Number((bits+7n)/8n);
+  $('bits-out').innerHTML=`For å gi <b>${fmt(n)}</b> ting hvert sitt nummer trengs <b>${bits}</b> bits (${bytes} ${bytes===1?'byte':'bytes'}). Med ${bits} bits kan du telle til ${fmt(cap-1n)}.${bits>0n?` Med én bit mindre ville du bare nådd ${fmt(cap/2n-1n)}.`:''}`;
+}
+$('bits-in').addEventListener('input',calc);calc();
+})();
+</script>
+</body>
+</html>
