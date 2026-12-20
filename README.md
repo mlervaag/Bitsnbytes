@@ -1,52 +1,31 @@
-# Bits & Bytes — fra logiske gater til en programmerbar datamaskin
+# Bits & Bytes — fra strøm til program
 
-En interaktiv webapp som visuelt demonstrerer hvordan to 4-bits tall adderes gjennom logiske gater. Strøm animeres sakte gjennom kretsen fra input til resultat, med lysende ledninger og synlige AND, OR, XOR-gater.
+Hvordan virker en datamaskin? Åtte interaktive kapitler som bygger en datamaskin fra bunnen: fra en lampe og en bryter til en maskin du kan programmere selv. Alt kan klikkes på, og hvert kapittel har forklaringsfaner for den som vil vite mer.
 
-Inspirert av museumseksponater som viser digital logikk på en håndgripelig måte.
+Inspirert av museumseksponater som viser digital logikk på en håndgripelig måte. Skrevet på norsk, for alle fra ungdomsskolen og opp.
 
-## Skjermbilde
+## Kapitlene
 
-Appen har et mørkt neon-tema med fargekodede signaler:
-- **Cyan** — A-bits (første tall)
-- **Magenta** — B-bits (andre tall)
-- **Oransje** — Mente/carry (overføring mellom kolonner)
-- **Grønn** — Sum (resultat-bits)
+`index.html` er kartet over alle kapitlene, med en «kretsbane» mellom dem og merking av kapitler du har besøkt.
 
-## Funksjoner
+| # | Side | Hva du gjør |
+|---|---|---|
+| 1 | `strom.html` — Strøm og brytere | Klikk på brytere i en krets. Etter hverandre gir OG, ved siden av hverandre gir ELLER, og trappebryteren gir XOR. Sannhetstabellen fylles ut mens du prøver. |
+| 2 | `transistor.html` — Transistoren | En bryter styrt av strøm. Bygg IKKE, NAND og NOR av transistorer, se kanalen dannes i et snitt gjennom silisiumet, og zoom fra en mynt ned til et atom. |
+| 3 | `gater.html` — Logiske gater | Gate-lab med sju gater, bygg IKKE/OG/ELLER/XOR av bare NAND, og «gjett gaten»: utforsk en ukjent boks som en forsker. |
+| 4 | `binar.html` — Binære tall | Lampebrett med 1–8 bits, heks og desimal, automatisk telling, spillet «treff tallet» og en kalkulator for hvor mange bits som trengs. |
+| 5 | `adderen.html` — Adderen | Den opprinnelige 4-bits adderen: se menten bølge gjennom 20 gater. |
+| 6 | `minne.html` — Hukommelse | En SR-lås av to NOR-gater som husker, en D-vippe med tidsdiagram, og en liten RAM med adressevelger. |
+| 7 | `datamaskin.html` — Datamaskinen | En programmerbar 8-bits datamaskin med buss, registre, minne og kontrollenhet. Se under. |
+| 8 | `data.html` — Tekst, bilder og lyd | Se tekst som UTF-8-bytes, bland farger av RGB, tegn piksler og se dem som bytes, og hør hva målinger per sekund og bits gjør med lyd. |
 
-### Interaktiv krets
-- Velg to tall (0–15) med +/- knapper
-- Se signalene flyte gjennom alle 20 logiske gater i sanntid
-- Animasjonshastighet justerbar (1x–10x)
-- «Spill av»-knapp for å kjøre animasjonen på nytt
+## Mer om kapittel 7: Datamaskinen
 
-### Binær addisjon på papir
-- Synkronisert papir-visning som viser kolonne-for-kolonne addisjon
-- Kobler den kjente «addisjon på papir»-metoden med kretslogikken
-- Viser mente (carry) som bæres mellom kolonner
-
-### Trinnvis forklaring
-- Tekstbeskrivelse oppdateres i sanntid under animasjonen
-- Forklarer hva hver Full Adder beregner (Ai + Bi + Cin = Sum, Carry)
-
-### 5-bit resultat
-- LED-lignende indikatorer viser S4 S3 S2 S1 S0
-- Desimaltall-visning av resultatet
-
-### Pedagogisk innhold (5 faner)
-1. **Binære tall** — Posisjonsverdier, konvertering desimal↔binær, 4-bit tabell
-2. **Logiske gater** — AND, OR, XOR med sannhetstabeller og forklaringer
-3. **Full Adder** — Hvordan 5 gater legger sammen 1 bit + carry
-4. **Ripple-Carry** — Hvordan 4 Full Adders kobles i serie
-5. **I virkeligheten** — Moderne CPUer, transistorer, carry-lookahead
-
-## Kapittel 2: Datamaskinen (`datamaskin.html`)
-
-Adderen fra kapittel 1 blir hjertet i en liten 8-bits datamaskin som du kan programmere selv og se kjøre, én klokkepuls om gangen.
+Adderen fra kapittel 5 blir hjertet i en liten 8-bits datamaskin som du kan programmere selv og se kjøre, én klokkepuls om gangen.
 
 - **Hele maskinen synlig** — PC, MAR, RAM, IR, A, B, ALU, skjerm og en felles 8-bits buss. Delen som skriver til bussen lyser oransje, de som leser lyser grønt.
 - **Kontrollenheten** — viser mikrosteget (T0–T4) og hvilke av de 16 kontrollsignalene (`CO MI RO II CE` …) som er på.
-- **Inne i ALU-en** — den samme kolonne-for-kolonne-addisjonen som i kapittel 1, men 8 bits. Ved `SUB` vises toerkomplement: B snudd + 1.
+- **Inne i ALU-en** — den samme kolonne-for-kolonne-addisjonen som i kapittel 5, men 8 bits. Ved `SUB` vises toerkomplement: B snudd + 1.
 - **16 bytes minne** — program og data side om side. Klikk på en bit for å endre den, også mens programmet kjører.
 - **Assembler** — skriv program med merkelapper, `DB`, kommentarer og tall i desimal, hex eller binært. Feil vises på norsk med linjenummer.
 - **Fire eksempelprogrammer** — tell med 3, nedtelling, 3 × 5 med gjentatt addisjon og Fibonacci.
@@ -74,7 +53,9 @@ Adderen fra kapittel 1 blir hjertet i en liten 8-bits datamaskin som du kan prog
 
 ## Teknologi
 
-Fortsatt ingen avhengigheter og ingen byggesteg. Kapittel 1 er én HTML-fil. Kapittel 2 er én HTML-fil pluss `cpu.js`, som holder prosessoren, mikrostegene og assembleren slik at de kan testes uten nettleser:
+Ingen avhengigheter og ingen byggesteg. Hvert kapittel er én HTML-fil. `felles.css` og `felles.js` har stilen, kapittellista, navigasjonen og tegnefunksjonene for gater. `cpu.js` har prosessoren, mikrostegene og assembleren fra kapittel 7, slik at de kan testes uten nettleser.
+
+Byggesteinene:
 - **HTML** — Struktur og innhold
 - **CSS** — Dark theme med CSS custom properties, neon glow-effekter
 - **JavaScript** — Kretslogikk, SVG-generering, animasjonssystem
@@ -101,7 +82,7 @@ node --test
 
 Testene i `test/` sjekker ALU-en, mikrostegene, hoppene, assembleren og at alle eksempelprogrammene gir riktig utdata.
 
-## Kretsarkitektur
+## Kretsarkitektur (kapittel 5)
 
 ### Full Adder (1 bit)
 Hver Full Adder har 3 innganger og 2 utganger:
@@ -138,11 +119,20 @@ Fire Full Adders i kjede der carry «bølger» fra FA0 til FA3:
 
 ```
 Bitsnbytes/
-├── index.html        # Kapittel 1: 4-bits adderen (HTML + CSS + JS + SVG)
-├── datamaskin.html   # Kapittel 2: datamaskinen
+├── index.html        # Kartet over kapitlene
+├── strom.html        # 1 Strøm og brytere
+├── transistor.html   # 2 Transistoren
+├── gater.html        # 3 Logiske gater
+├── binar.html        # 4 Binære tall
+├── adderen.html      # 5 Adderen
+├── minne.html        # 6 Hukommelse
+├── datamaskin.html   # 7 Datamaskinen
+├── data.html         # 8 Tekst, bilder og lyd
+├── felles.css        # Felles stil
+├── felles.js         # Kapittelliste, navigasjon, faner, gate-tegning
 ├── cpu.js            # Prosessor, mikrosteg, assembler og eksempelprogrammer
 ├── test/cpu.test.js  # node --test
-└── README.md         # Denne filen
+└── README.md
 ```
 
 ## Nettleserstøtte

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bits &amp; Bytes — Datamaskinen</title>
+<link rel="stylesheet" href="felles.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -22,10 +23,6 @@ body{background:var(--bg);color:var(--bright);font-family:'Courier New',monospac
 header{text-align:center;padding:12px 0 2px}
 header h1{font-size:1.3rem;color:var(--green);text-shadow:0 0 12px #00ff8844;letter-spacing:3px}
 header p{font-size:.68rem;color:var(--dim);margin-top:1px}
-.chapters{display:flex;justify-content:center;gap:6px;margin:8px 0 2px;font-family:var(--sans);font-size:.7rem}
-.chapters a{color:var(--dim);text-decoration:none;border:1px solid #222;border-radius:12px;padding:3px 10px;transition:.15s}
-.chapters a:hover{color:var(--bright);border-color:#334}
-.chapters a.here{color:var(--green);border-color:var(--green-dim);background:#00ff880d}
 
 /* ── Control bar ── */
 #controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px 4px}
@@ -181,10 +178,7 @@ header p{font-size:.68rem;color:var(--dim);margin-top:1px}
 <header>
   <h1>BITS &amp; BYTES</h1>
   <p>Fra addisjon til datamaskin</p>
-  <nav class="chapters">
-    <a href="index.html">1 · Adderen</a>
-    <a href="datamaskin.html" class="here">2 · Datamaskinen</a>
-  </nav>
+  <nav id="chapter-nav"></nav>
 </header>
 
 <div id="controls">
@@ -235,7 +229,7 @@ header p{font-size:.68rem;color:var(--dim);margin-top:1px}
 
         <div class="side right">
           <div class="mod-row"><div class="mod" id="m-a" data-tip="A-registeret (akkumulatoren). Her havner svaret på hvert regnestykke."><h3>A <span>register</span></h3><div class="val"><div class="leds cyan" id="l-a"></div><span class="dec" id="v-a"></span></div></div><div class="port" id="p-a"></div></div>
-          <div class="mod-row"><div class="mod" id="m-alu" data-tip="Aritmetisk-logisk enhet: to av 4-bits-adderne fra kapittel 1 koblet sammen til én 8-bits adder. Den regner hele tiden ut A + B (eller A − B), men svaret slippes bare ut på bussen når EO er på."><h3>ALU <span id="alu-sub">A + B</span></h3><div class="val"><div class="leds" id="l-alu"></div><span class="dec" id="v-alu"></span></div><div class="sub"><span class="flag">C <span class="leds orange" id="l-c"></span></span><span class="flag">Z <span class="leds orange" id="l-z"></span></span><span id="flag-note"></span></div></div><div class="port" id="p-alu"></div></div>
+          <div class="mod-row"><div class="mod" id="m-alu" data-tip="Aritmetisk-logisk enhet: to av 4-bits-adderne fra kapittel 5 koblet sammen til én 8-bits adder. Den regner hele tiden ut A + B (eller A − B), men svaret slippes bare ut på bussen når EO er på."><h3>ALU <span id="alu-sub">A + B</span></h3><div class="val"><div class="leds" id="l-alu"></div><span class="dec" id="v-alu"></span></div><div class="sub"><span class="flag">C <span class="leds orange" id="l-c"></span></span><span class="flag">Z <span class="leds orange" id="l-z"></span></span><span id="flag-note"></span></div></div><div class="port" id="p-alu"></div></div>
           <div class="mod-row"><div class="mod" id="m-b" data-tip="B-registeret holder det andre tallet ALU-en regner med."><h3>B <span>register</span></h3><div class="val"><div class="leds mag" id="l-b"></div><span class="dec" id="v-b"></span></div></div><div class="port" id="p-b"></div></div>
           <div class="mod-row"><div class="mod" id="m-out" data-tip="Skjermen viser tallet som sist ble sendt med OUT."><h3>UT <span>skjerm</span></h3><div id="out-display"></div><div id="out-history"></div></div><div class="port" id="p-out"></div></div>
         </div>
@@ -278,7 +272,7 @@ header p{font-size:.68rem;color:var(--dim);margin-top:1px}
 
   <div id="tab-intro" class="tab-content active">
     <h2>Fra adder til datamaskin</h2>
-    <p>I kapittel 1 så du hvordan 20 logiske gater legger sammen to 4-bits tall. Det er en kalkulator med én knapp. En <strong>datamaskin</strong> er det samme, pluss tre ting:</p>
+    <p>I kapittel 5 så du hvordan 20 logiske gater legger sammen to 4-bits tall. Det er en kalkulator med én knapp. En <strong>datamaskin</strong> er det samme, pluss tre ting:</p>
     <ul>
       <li><strong>Hukommelse</strong> &mdash; registre (A, B, PC, MAR, IR) som husker én byte hver, og en RAM med 16 bytes.</li>
       <li><strong>En felles vei for data</strong> &mdash; bussen, som flytter én byte om gangen mellom delene.</li>
@@ -351,6 +345,9 @@ header p{font-size:.68rem;color:var(--dim);margin-top:1px}
   </div>
 </div>
 
+<div id="chapter-foot"></div>
+<script src="felles.js"></script>
+<script>Felles.init('datamaskin');</script>
 <script src="cpu.js"></script>
 <script>
 (function(){
@@ -625,7 +622,7 @@ function renderAlu(al,sub){
   const lastCol='Kolonnen lengst til venstre er menten ut, C-flagget.';
   $('alu-note').innerHTML=sub
     ?`Minus er pluss: A + (B med alle bitene snudd) + 1. <strong>${al.a} − ${bOrig} = ${al.result}</strong>${al.carry?'':` (A var mindre enn B, så svaret «går rundt» til ${al.result}, og menten blir 0)`}. ${lastCol}`
-    :`Samme kolonne-for-kolonne-addisjon som i kapittel 1, bare med 8 bits. <strong>${al.a} + ${al.b} = ${al.a+al.b}</strong>${al.carry?`, men bare ${al.result} får plass i 8 bits`:''}. ${lastCol}`;
+    :`Samme kolonne-for-kolonne-addisjon som i kapittel 5, bare med 8 bits. <strong>${al.a} + ${al.b} = ${al.a+al.b}</strong>${al.carry?`, men bare ${al.result} får plass i 8 bits`:''}. ${lastCol}`;
 }
 
 // ══════════════════════════════════════════

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bits &amp; Bytes — Transistoren</title>
+<link rel="stylesheet" href="felles.css">
+<style>
+#modes{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;max-width:1100px;margin:8px auto 0;padding:0 12px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.in-hit{cursor:pointer}
+.in-hit:focus{outline:none}
+.in-hit:hover rect,.in-hit:focus-visible rect{stroke:#fff}
+.res{fill:none;stroke:var(--mid);stroke-width:2.5;stroke-linejoin:round}
+.chan{stroke:var(--mid);stroke-width:4;transition:stroke .2s}
+.chan.on{stroke:var(--yellow);filter:drop-shadow(0 0 4px var(--yellow))}
+.plate{stroke:var(--mid);stroke-width:4}
+.rail{stroke-width:4}
+.lbl{fill:var(--dim);font-size:12px}
+#truth td.seen{color:var(--bright)}
+#truth td.q1{color:var(--green);font-weight:bold}
+
+/* Cross section */
+#xs .el{fill:var(--cyan);transition:opacity .3s}
+#xs.on .flowing{animation:drift 1.4s linear infinite}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(150px)}}
+@media (prefers-reduced-motion:reduce){#xs.on .flowing{animation:none}}
+
+/* Scale */
+#scale-svg{background:#070712;border-radius:6px;border:1px solid #1a1a30}
+#scale-ctrl{display:flex;align-items:center;gap:8px;margin-top:8px;font-family:var(--sans);font-size:.72rem;color:var(--mid)}
+#scale-ctrl input{flex:1;accent-color:var(--green)}
+#scale-lbl{color:var(--green);font-family:var(--mono);min-width:72px;text-align:right}
+</style>
+</head>
+<body>
+
+<header class="bb-header">
+  <a class="brand" href="index.html">BITS &amp; BYTES</a>
+  <h1>Transistoren</h1>
+  <p class="lead">I kapittel 1 slo <em>du</em> bryterne av og på. En transistor er en bryter som slås av og på av <strong style="color:var(--green)">strøm</strong>. Da kan én bryter styre den neste, og den neste, uten fingre.</p>
+</header>
+<nav id="chapter-nav"></nav>
+
+<div id="modes">
+  <button class="btn" data-mode="en">Transistor og lampe</button>
+  <button class="btn" data-mode="ikke">IKKE</button>
+  <button class="btn" data-mode="nand">NAND</button>
+  <button class="btn" data-mode="nor">NOR</button>
+</div>
+<div class="step-desc" id="desc"></div>
+
+<div class="layout">
+  <div class="panel">
+    <div class="panel-title"><span>Kretsen</span><span>klikk på inngangene</span></div>
+    <svg id="circ" viewBox="0 0 600 340" aria-label="Transistorkrets"><g id="cw"></g><g id="cp"></g></svg>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <div class="panel-title">Sannhetstabell <span id="truth-name"></span></div>
+      <table class="tt" id="truth" style="width:100%"></table>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Hva skjer her?</div>
+      <p class="note" id="mode-text"></p>
+    </div>
+  </div>
+</div>
+
+<div class="layout" style="margin-top:12px">
+  <div class="panel">
+    <div class="panel-title"><span>Inne i transistoren</span><button class="btn" id="xs-btn">Spenning på styret: AV</button></div>
+    <svg id="xs" viewBox="0 0 420 220" aria-label="Snitt gjennom en transistor">
+      <rect x="20" y="80" width="380" height="130" rx="4" fill="#1c1430" stroke="#33285a"/>
+      <text x="210" y="200" text-anchor="middle" class="lbl">silisium</text>
+      <rect x="40" y="80" width="90" height="50" rx="6" fill="#0d2c3a" stroke="#1d5a72"/>
+      <rect x="290" y="80" width="90" height="50" rx="6" fill="#0d2c3a" stroke="#1d5a72"/>
+      <text x="85" y="150" text-anchor="middle" class="lbl">kilde</text>
+      <text x="335" y="150" text-anchor="middle" class="lbl">sluk</text>
+      <rect x="135" y="68" width="150" height="10" fill="#334" data-tip="Et tynt lag isolasjon. Styret rører aldri silisiumet, det virker bare med spenningen sin, som en magnet gjennom papir."/>
+      <rect id="xs-gate" x="135" y="44" width="150" height="22" rx="3" fill="#2a2a40" stroke="#445"/>
+      <text x="210" y="36" text-anchor="middle" class="lbl" id="xs-gate-lbl">styre (gate): 0 V</text>
+      <line x1="85" y1="80" x2="85" y2="20" stroke="#445" stroke-width="3"/>
+      <line x1="335" y1="80" x2="335" y2="20" stroke="#445" stroke-width="3"/>
+      <text x="70" y="18" class="lbl" style="font-size:10px">inn</text>
+      <text x="345" y="18" class="lbl" style="font-size:10px">ut</text>
+      <g id="xs-wells"></g>
+      <g id="xs-chan"></g>
+    </svg>
+    <p class="note" id="xs-text" style="margin-top:6px"></p>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Hvor liten er en transistor?</div>
+    <svg id="scale-svg" viewBox="0 0 400 220" aria-label="Størrelser"></svg>
+    <div id="scale-ctrl"><span>Zoom</span><input type="range" id="zoom" min="0" max="1000" value="0"><span id="scale-lbl"></span></div>
+    <p class="note" id="scale-text" style="margin-top:6px"></p>
+  </div>
+</div>
+
+<div class="explanation">
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="t-bryter">En bryter uten fingre</button>
+    <button class="tab-btn" data-tab="t-halv">Halvledere</button>
+    <button class="tab-btn" data-tab="t-nand">Hvorfor NAND?</button>
+    <button class="tab-btn" data-tab="t-hist">Historie</button>
+  </div>
+  <div id="t-bryter" class="tab-content active">
+    <h2>En bryter uten fingre</h2>
+    <p>En transistor har tre bein: strømmen går inn i det ene, ut av det andre, og det tredje, <strong>styret</strong>, bestemmer om den slipper gjennom. Spenning på styret: bryteren er lukket. Ingen spenning: åpen.</p>
+    <p>Det viktige er at det trengs nesten ingen strøm for å styre den. Utgangen fra én transistor kan derfor styre mange andre. Slik kan millioner av brytere kobles i kjede, og en hel datamaskin «tenker» uten at noen rører den.</p>
+  </div>
+  <div id="t-halv" class="tab-content">
+    <h2>Halvledere</h2>
+    <p>Metall leder strøm godt. Glass og plast leder nesten ikke. <strong>Silisium</strong> er midt imellom, en <em>halvleder</em>, og det er akkurat det som gjør det nyttig.</p>
+    <p>Ved å blande inn litt av andre stoffer (kalt <em>doping</em>) lager man områder med ekstra elektroner (kilde og sluk, blå i snittet) og et område med for få (resten). Mellom kilde og sluk er det i utgangspunktet en barriere, så ingen strøm går.</p>
+    <p>Når styret får positiv spenning, trekker det elektroner opp mot overflaten. De danner en tynn <strong>kanal</strong> rett under isolasjonen, og nå kan strømmen gå. Ta bort spenningen, så forsvinner kanalen. Ingen bevegelige deler, og det kan skje milliarder av ganger i sekundet.</p>
+  </div>
+  <div id="t-nand" class="tab-content">
+    <h2>Hvorfor NAND?</h2>
+    <p>Se på kretsene: utgangen henger i en motstand opp til pluss, og transistorene kan trekke den ned til null. Det gjør at det enkleste man kan bygge er gater som <em>snur</em> svaret: IKKE, NAND (ikke-OG) og NOR (ikke-ELLER).</p>
+    <p>To transistorer etter hverandre er OG-koblingen fra kapittel 1, men siden de trekker utgangen <em>ned</em>, blir resultatet snudd: NAND. Ved siden av hverandre blir det NOR.</p>
+    <p>NAND har en spesiell egenskap: <strong>alle</strong> andre gater kan bygges av bare NAND. Det skal du gjøre i neste kapittel.</p>
+  </div>
+  <div id="t-hist" class="tab-content">
+    <h2>Historie</h2>
+    <ul>
+      <li><strong>1930-årene:</strong> De første regnemaskinene brukte <em>releer</em>: brytere som ble dratt av en elektromagnet. De klikket, var trege og slet seg ut.</li>
+      <li><strong>1940-årene:</strong> <em>Radiorør</em> var raskere, men store, varme og brant ofte ut. ENIAC (1945) hadde rundt 18 000 av dem.</li>
+      <li><strong>1947:</strong> Bardeen, Brattain og Shockley lagde den første transistoren ved Bell Labs, og fikk Nobelprisen i fysikk for det i 1956.</li>
+      <li><strong>1958–59:</strong> Den <em>integrerte kretsen</em>: mange transistorer laget samtidig på én brikke.</li>
+      <li><strong>I dag:</strong> En prosessor i en ny telefon eller PC har titalls milliarder transistorer på et område mindre enn et frimerke.</li>
+    </ul>
+    <p>Antallet transistorer på en brikke doblet seg omtrent hvert annet år i flere tiår. Det kalles <em>Moores lov</em>, etter Gordon Moore som la merke til det i 1965.</p>
+  </div>
+</div>
+
+<div id="chapter-foot"></div>
+
+<script src="felles.js"></script>
+<script>
+(function(){
+'use strict';
+Felles.init('transistor');
+const NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id);
+function mk(tag,a,p){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(a)){if(k==='text')e.textContent=v;else e.setAttribute(k,v)}if(p)p.appendChild(e);return e}
+const path=pts=>pts.map((q,i)=>`${i?'L':'M'}${q[0]},${q[1]}`).join(' ');
+const VCC=30,GND=310;
+
+const MODES={
+  en:{name:'transistor',inputs:['A'],out:s=>s.A,lamp:true,
+    text:'Styret (A) bestemmer om transistoren slipper strøm gjennom fra lampen og ned til minus. Det er bryteren fra kapittel 1, men nå styrt av en spenning.'},
+  ikke:{name:'IKKE',inputs:['A'],out:s=>s.A?0:1,
+    text:'Utgangen henger i en motstand opp til pluss, så den er 1 av seg selv. Når A er 1, leder transistoren og trekker utgangen ned til 0. Svaret blir alltid det motsatte: <strong>IKKE A</strong>.'},
+  nand:{name:'NAND',inputs:['A','B'],out:s=>(s.A&&s.B)?0:1,
+    text:'To transistorer etter hverandre. Utgangen trekkes bare ned når <strong>begge</strong> leder. Det er OG, men snudd: <strong>NAND</strong> (ikke-OG).'},
+  nor:{name:'NOR',inputs:['A','B'],out:s=>(s.A||s.B)?0:1,
+    text:'To transistorer ved siden av hverandre. Det holder at <strong>én</strong> leder for å trekke utgangen ned. Det er ELLER, snudd: <strong>NOR</strong> (ikke-ELLER).'},
+};
+let mode='en',state={A:0,B:0};
+
+// Transistor symbol: channel vertical at x from y-22 to y+22; gate plate on side dir (-1 left / +1 right)
+function transistor(g,x,y,on,dir){
+  mk('line',{class:'chan'+(on?' on':''),x1:x,y1:y-22,x2:x,y2:y+22},g);
+  mk('line',{class:'plate',x1:x+dir*10,y1:y-18,x2:x+dir*10,y2:y+18,stroke:on?'var(--yellow)':'var(--mid)'},g);
+}
+function wire(g,pts,live,flow){mk('path',{d:path(pts),class:'wire'+(live?' live':'')+(flow?' flow':'')},g)}
+function resistor(g,x,y1,y2){let d=`M${x},${y1}`;const n=6,h=(y2-y1)/n;for(let i=0;i<n;i++)d+=` L${x+(i%2?-9:9)},${y1+h*(i+.5)}`;d+=` L${x},${y2}`;mk('path',{class:'res',d},g)}
+function input(g,id,x,y,val){
+  const h=mk('g',{class:'in-hit',tabindex:0,role:'switch','aria-checked':!!val,'aria-label':'Inngang '+id},g);
+  mk('rect',{x:x-26,y:y-16,width:52,height:32,rx:6,fill:val?'#00ff8822':'#0a0a18',stroke:val?'var(--green)':'var(--mid)','stroke-width':1.5},h);
+  mk('text',{x,y:y+5,'text-anchor':'middle','font-size':14,'font-weight':'bold',fill:val?'var(--green)':'var(--mid)',text:`${id}=${val}`},h);
+  const flip=()=>{state[id]=state[id]?0:1;draw();const n=document.querySelector(`[aria-label="Inngang ${id}"]`);if(n)n.focus()};
+  h.addEventListener('click',flip);h.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}});
+}
+function outLed(g,x,y,val){
+  mk('circle',{cx:x,cy:y,r:14,fill:val?'var(--green)':'#1a0b0b',stroke:val?'var(--green)':'#3a1a1a','stroke-width':2,style:val?'filter:drop-shadow(0 0 6px var(--green))':''},g);
+  mk('text',{x:x+24,y:y+5,'font-size':14,fill:val?'var(--green)':'var(--dim)',text:`Ut = ${val}`},g);
+}
+
+function draw(){
+  const m=MODES[mode],A=state.A,B=state.B,q=m.out(state);
+  const w=$('cw'),p=$('cp');w.innerHTML='';p.innerHTML='';
+  // Rails
+  mk('line',{class:'rail',x1:60,y1:VCC,x2:540,y2:VCC,stroke:'var(--orange)'},w);
+  mk('line',{class:'rail',x1:60,y1:GND,x2:540,y2:GND,stroke:'#335'},w);
+  mk('text',{x:44,y:VCC+5,fill:'var(--orange)','font-size':16,text:'+','text-anchor':'middle'},p);
+  mk('text',{x:44,y:GND+5,fill:'var(--cyan)','font-size':16,text:'−','text-anchor':'middle'},p);
+  mk('text',{x:548,y:VCC+4,class:'lbl',text:'1'},p);mk('text',{x:548,y:GND+4,class:'lbl',text:'0'},p);
+
+  if(mode==='en'){
+    const on=!!A;
+    wire(w,[[300,VCC],[300,72]],true,on);
+    wire(w,[[300,108],[300,178]],on,on);
+    wire(w,[[300,222],[300,GND]],on,on);
+    // lamp
+    mk('circle',{cx:300,cy:90,r:18,fill:on?'#fff3b0':'#0a0a18',stroke:on?'var(--yellow)':'var(--mid)','stroke-width':2.5,style:on?'filter:drop-shadow(0 0 12px var(--yellow))':''},p);
+    mk('path',{d:'M288,78 L312,102 M312,78 L288,102',stroke:on?'#b07800':'var(--dim)','stroke-width':2},p);
+    transistor(p,300,200,on,-1);
+    wire(w,[[166,200],[290,200]],on,false);
+    input(p,'A',140,200,A);
+    mk('text',{x:316,y:204,class:'lbl',text:'transistor'},p);
+    mk('text',{x:326,y:94,class:'lbl',text:on?'lampe: PÅ':'lampe: av'},p);
+  }else{
+    const qx=300,qy=130;
+    wire(w,[[qx,VCC],[qx,52]],true,false);
+    resistor(p,qx,52,108);
+    mk('text',{x:qx+16,y:84,class:'lbl',text:'motstand'},p);
+    // node + output
+    wire(w,[[qx,108],[qx,qy],[470,qy]],!!q,false);
+    mk('circle',{cx:qx,cy:qy,r:4,fill:q?'var(--yellow)':'var(--mid)'},p);
+    outLed(p,484,qy,q);
+    if(mode==='ikke'){
+      const on=!!A;
+      wire(w,[[qx,qy],[qx,198]],!!q,on);
+      transistor(p,qx,220,on,-1);
+      wire(w,[[qx,242],[qx,GND]],false,on);
+      wire(w,[[166,220],[qx-10,220]],on,false);
+      input(p,'A',140,220,A);
+    }else if(mode==='nand'){
+      const a=!!A,b=!!B,flow=a&&b;
+      wire(w,[[qx,qy],[qx,168]],!!q,flow);
+      transistor(p,qx,190,a,-1);
+      wire(w,[[qx,212],[qx,238]],false,flow);
+      transistor(p,qx,260,b,-1);
+      wire(w,[[qx,282],[qx,GND]],false,flow);
+      wire(w,[[166,190],[qx-10,190]],a,false);
+      wire(w,[[166,260],[qx-10,260]],b,false);
+      input(p,'A',140,190,A);input(p,'B',140,260,B);
+    }else{
+      const a=!!A,b=!!B;
+      const lx=240,rx=360,ty=220;
+      wire(w,[[qx,qy],[qx,160],[lx,160],[lx,ty-22]],!!q,a);
+      wire(w,[[qx,160],[rx,160],[rx,ty-22]],!!q,b);
+      transistor(p,lx,ty,a,-1);transistor(p,rx,ty,b,1);
+      wire(w,[[lx,ty+22],[lx,GND]],false,a);
+      wire(w,[[rx,ty+22],[rx,GND]],false,b);
+      wire(w,[[146,ty],[lx-10,ty]],a,false);
+      wire(w,[[454,ty],[rx+10,ty]],b,false);
+      input(p,'A',120,ty,A);input(p,'B',480,ty,B);
+    }
+  }
+
+  // Truth table
+  const ins=m.inputs,rows=[];
+  for(let v=0;v<(1<<ins.length);v++){
+    const vals={};ins.forEach((k,i)=>vals[k]=(v>>(ins.length-1-i))&1);
+    const o=m.out(vals)?1:0,cur=ins.every(k=>vals[k]===state[k]);
+    rows.push(`<tr class="${cur?'hl':''}">${ins.map(k=>`<td class="${vals[k]?'on':''}">${vals[k]}</td>`).join('')}<td class="${o?'q1':''}">${mode==='en'?(o?'lyser':'mørk'):o}</td></tr>`);
+  }
+  $('truth').innerHTML=`<tr>${ins.map(k=>`<th>${k}</th>`).join('')}<th>${mode==='en'?'Lampe':'Ut'}</th></tr>`+rows.join('');
+  $('truth-name').textContent=m.name;
+  $('mode-text').innerHTML=m.text;
+  $('desc').innerHTML=mode==='en'
+    ?(A?'<strong>Styret har spenning:</strong> transistoren leder, og strøm går gjennom lampen.':'<strong>Ingen spenning på styret:</strong> transistoren sperrer, og lampen er mørk.')
+    :(q?'Utgangen er <strong>1</strong>: ingen vei ned til minus, så motstanden holder den oppe.':'Utgangen er <strong>0</strong>: transistorene lager en vei ned til minus, og utgangen trekkes ned.');
+}
+
+function setMode(mm){mode=mm;state={A:0,B:0};document.querySelectorAll('#modes .btn').forEach(b=>b.classList.toggle('on',b.dataset.mode===mm));draw()}
+document.querySelectorAll('#modes .btn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+setMode('en');
+
+// ══════════ Cross section ══════════
+let gateOn=false;
+const wells=$('xs-wells'),chan=$('xs-chan');
+// Fixed electrons in source and drain
+[[60,98],[80,112],[100,96],[110,118],[70,120],[310,98],[330,112],[350,96],[360,118],[320,122]].forEach(([x,y])=>mk('circle',{class:'el',cx:x,cy:y,r:3.5},wells));
+// Channel electrons
+for(let i=0;i<9;i++){const g=mk('g',{class:'flowing',style:`animation-delay:${-i*0.155}s`},chan);mk('circle',{class:'el',cx:132,cy:86,r:3.5},g)}
+// Scattered electrons that are pulled up when gate is on
+const loose=[];for(let i=0;i<8;i++){loose.push(mk('circle',{class:'el',cx:150+i*17,cy:150+((i*37)%40),r:3,opacity:.5},wells))}
+function drawXs(){
+  $('xs').classList.toggle('on',gateOn);
+  chan.style.opacity=gateOn?1:0;
+  loose.forEach((c,i)=>{c.setAttribute('cy',gateOn?90:150+((i*37)%40));c.setAttribute('opacity',gateOn?.9:.5)});
+  loose.forEach(c=>c.style.transition='cy .6s');
+  $('xs-gate').setAttribute('fill',gateOn?'#5a4a10':'#2a2a40');
+  $('xs-gate').setAttribute('stroke',gateOn?'var(--yellow)':'#445');
+  $('xs-gate-lbl').textContent=gateOn?'styre (gate): + spenning':'styre (gate): 0 V';
+  $('xs-btn').textContent='Spenning på styret: '+(gateOn?'PÅ':'AV');
+  $('xs-btn').classList.toggle('on',gateOn);
+  $('xs-text').innerHTML=gateOn
+    ?'Den positive spenningen på styret trekker elektroner (blå prikker) opp mot overflaten. De danner en <strong>kanal</strong> mellom kilde og sluk, og strømmen kan gå.'
+    :'Uten spenning på styret er det ingen kanal mellom kilde og sluk. Elektronene kommer seg ikke over, og transistoren <strong>sperrer</strong>.';
+}
+$('xs-btn').onclick=()=>{gateOn=!gateOn;drawXs()};
+drawXs();
+
+// ══════════ Scale ══════════
+// Sizes in metres
+const THINGS=[
+  {n:'mynt',s:2.1e-2,c:'#c8a050'},
+  {n:'riskorn',s:6e-3,c:'#ddd'},
+  {n:'sandkorn',s:5e-4,c:'#d9b86a'},
+  {n:'hårstrå (bredde)',s:7e-5,c:'#a07850'},
+  {n:'rødt blodlegeme',s:7.5e-6,c:'#e04050'},
+  {n:'bakterie',s:2e-6,c:'#60c070'},
+  {n:'virus',s:1e-7,c:'#d070d0'},
+  {n:'transistor (i dag)',s:5e-8,c:'#00ff88',hl:true},
+  {n:'DNA (bredde)',s:2.5e-9,c:'#00ccff'},
+  {n:'silisiumatom',s:2.2e-10,c:'#ffe066'},
+];
+const FACTS=[
+  [1e-2,'En mynt. Her ser vi ingenting av elektronikken ennå.'],
+  [1e-3,'Et sandkorn er laget av silisiumdioksid, det samme grunnstoffet som brikkene.'],
+  [1e-4,'Et hårstrå er omtrent 70 mikrometer bredt.'],
+  [1e-5,'De første integrerte kretsene på 1970-tallet hadde transistorer på rundt 10 mikrometer, litt større enn et blodlegeme.'],
+  [1e-6,'En bakterie. Vi er nå i mikrometerland.'],
+  [2e-7,'Et virus. Moderne transistorer er enda mindre enn dette.'],
+  [3e-8,'Her er transistorene i en ny prosessor: noen titalls nanometer. Det får plass flere hundre bortover i bredden av et blodlegeme.'],
+  [5e-9,'DNA-tråden er 2,5 nanometer bred. De minste delene av en transistor er bare noen titalls atomer.'],
+  [0,'Et enkelt silisiumatom. Lenger ned kommer vi ikke med vanlig elektronikk.'],
+];
+function fmt(m){if(m>=1e-2)return(m*100).toFixed(m>=0.1?0:1).replace('.',',')+' cm';if(m>=1e-3)return(m*1000).toFixed(1).replace('.',',')+' mm';if(m>=1e-6)return Math.round(m*1e6)+' µm';if(m>=1e-9)return Math.round(m*1e9)+' nm';return(m*1e9).toFixed(1).replace('.',',')+' nm'}
+function drawScale(){
+  const z=+$('zoom').value/1000;
+  const view=Math.pow(10,-1.4-z*7.8); // metres across the 400px view (4 cm .. ~0.6 nm)
+  const svg=$('scale-svg');svg.innerHTML='';
+  const shown=THINGS.filter(t=>t.s/view*400>8&&t.s/view*400<700);
+  const rs=shown.map(t=>Math.max(1.5,Math.min(t.s/view*400/2,85)));
+  let total=rs.reduce((a,r)=>a+2*r,0)+24*(shown.length-1);
+  let x=200-total/2;
+  shown.forEach((t,i)=>{
+    const r=rs[i],cx=x+r;x+=2*r+24;
+    const clipped=t.s/view*400/2>85;
+    mk('circle',{cx,cy:100,r,fill:t.c,opacity:t.hl?.9:.55,stroke:t.hl?'#fff':'none','stroke-width':t.hl?1.5:0},svg);
+    mk('text',{x:cx,y:100+r+15,'text-anchor':'middle','font-size':11,fill:t.hl?'var(--green)':'var(--mid)',text:t.n+(clipped?' (større)':'')},svg);
+  });
+  // ruler
+  const bar=Math.pow(10,Math.floor(Math.log10(view/3)));const bpx=bar/view*400;
+  mk('line',{x1:20,y1:205,x2:20+bpx,y2:205,stroke:'var(--bright)','stroke-width':2},svg);
+  mk('text',{x:24+bpx,y:209,'font-size':10,fill:'var(--mid)',text:fmt(bar)},svg);
+  $('scale-lbl').textContent=fmt(view);
+  $('scale-text').textContent=(FACTS.find(f=>view>=f[0]*3)||FACTS[FACTS.length-1])[1];
+}
+$('zoom').addEventListener('input',drawScale);drawScale();
+})();
+</script>
+</body>
+</html>
