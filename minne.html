@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bits &amp; Bytes — Hukommelse</title>
+<link rel="stylesheet" href="felles.css">
+<style>
+.section-title{max-width:1100px;margin:22px auto 6px;padding:0 14px;color:var(--green);font-size:.95rem;letter-spacing:1px}
+.section-title small{display:block;color:var(--mid);font-family:var(--sans);font-size:.74rem;letter-spacing:0;margin-top:3px;font-weight:normal}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;max-width:1100px;margin:0 auto;padding:0 12px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.val{font-size:13px;font-weight:bold}
+#sr-mem{font-family:var(--sans);font-size:.8rem;color:var(--mid);margin-top:8px;text-align:center}
+#sr-mem b{color:var(--green);font-weight:normal;font-family:var(--mono);font-size:1.1rem}
+#sr-log{font-family:var(--sans);font-size:.72rem;color:var(--mid);line-height:1.6;max-height:9.5em;overflow:auto}
+#sr-log div{border-bottom:1px solid #15152a;padding:2px 0}
+#sr-log b{color:var(--green);font-weight:normal}
+
+#wave{background:#070712;border:1px solid #1a1a30;border-radius:6px}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-family:var(--sans);font-size:.72rem;color:var(--mid)}
+
+/* RAM */
+#ram{display:grid;grid-template-columns:auto auto auto auto;justify-content:start;gap:4px 10px;align-items:center;font-size:.72rem}
+.ram-addr{color:var(--dim);font-family:var(--mono)}
+.ram-addr.sel{color:var(--yellow)}
+.ram-sel{width:10px;height:10px;border-radius:50%;background:#221;border:1px solid #443}
+.ram-sel.on{background:var(--yellow);border-color:var(--yellow);box-shadow:0 0 6px var(--yellow)}
+.ram-row{display:flex;gap:3px;padding:3px 5px;border-radius:5px;transition:background .3s}
+.ram-row.sel{background:#ffe06612}
+.ram-row.wrote{background:#00ff8830}
+.ram-dec{color:var(--mid);font-family:var(--mono);min-width:2.5em;text-align:right}
+.bitbtn{width:24px;height:24px;border-radius:4px;border:1px solid #334;background:#0a0a18;color:var(--mid);font-family:var(--mono);font-size:.8rem;cursor:pointer}
+.bitbtn.on{background:#00ccff22;border-color:var(--cyan);color:var(--cyan)}
+.abtn.on{background:#ffe06622;border-color:var(--yellow);color:var(--yellow)}
+.inrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.inrow .lbl{width:70px;font-family:var(--sans);font-size:.7rem;color:var(--mid)}
+#ram-out{font-family:var(--sans);font-size:.78rem;color:var(--mid);margin-top:8px}
+#ram-out b{color:var(--green);font-weight:normal;font-family:var(--mono);font-size:1rem}
+</style>
+</head>
+<body>
+
+<header class="bb-header">
+  <a class="brand" href="index.html">BITS &amp; BYTES</a>
+  <h1>Hukommelse</h1>
+  <p class="lead">Alle gatene vi har sett til nå glemmer med en gang: ta bort inngangen, og svaret forsvinner. Men kobler du utgangen tilbake til inngangen, kan kretsen <strong style="color:var(--green)">holde på</strong> et svar. Det er begynnelsen på all hukommelse.</p>
+</header>
+<nav id="chapter-nav"></nav>
+
+<h2 class="section-title">Låsen: to gater som husker én bit<small>To NOR-gater som holder hverandre fast. S (sett) gjør Q til 1, R (nullstill) gjør Q til 0. Slå begge av, og se hva som skjer.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <svg id="sr" viewBox="0 0 560 260" aria-label="SR-lås av to NOR-gater"></svg>
+    <div id="sr-mem"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel"><div class="panel-title">Hva skjer?</div><p class="note" id="sr-text"></p></div>
+    <div class="panel"><div class="panel-title">Logg</div><div id="sr-log"></div></div>
+  </div>
+</div>
+
+<h2 class="section-title">Klokka bestemmer når<small>En <em>D-vippe</em> tar en kopi av D bare i det øyeblikket klokka slår. Ellers står den stille, uansett hva D gjør. Se tidsdiagrammet.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <svg id="wave" viewBox="0 0 600 200" aria-label="Tidsdiagram"></svg>
+    <div class="ctrl">
+      <span class="sw" id="d-sw" role="switch" tabindex="0" aria-checked="false"><span class="knob"></span> D = <b id="d-v">0</b></span>
+      <button class="btn primary" id="clk-btn">Klokkepuls ⏵</button>
+      <button class="btn" id="auto-btn">Klokka går</button>
+      <button class="btn" id="wave-clear">Tøm</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Hvorfor en klokke?</div>
+    <p class="note">I en datamaskin går signalene gjennom mange gater, og hver gate bruker litt tid. Noen svar kommer fram før andre. Klokka sørger for at alle registrene tar kopi <strong>samtidig</strong>, først når alle svarene har rukket å bli ferdige.</p>
+    <p class="note" style="margin-top:8px">Prøv: skru D av og på flere ganger <em>mellom</em> to klokkepulser. Q bryr seg ikke. Bare verdien D har akkurat når klokka slår, blir husket.</p>
+    <p class="note" style="margin-top:8px" id="clock-fact"></p>
+  </div>
+</div>
+
+<h2 class="section-title">Fra én bit til RAM<small>8 vipper ved siden av hverandre er et register: én byte. 8 registre og en adressevelger er et lite minne, en RAM.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <div id="ram"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Skriv og les</div>
+    <div class="inrow"><span class="lbl">Adresse</span><span id="addr-in"></span><span id="addr-dec" style="color:var(--yellow);font-family:var(--mono)"></span></div>
+    <div class="inrow"><span class="lbl">Data inn</span><span id="data-in"></span><span id="data-dec" style="color:var(--cyan);font-family:var(--mono)"></span></div>
+    <div class="ctrl"><button class="btn primary" id="write-btn">Skriv (klokkepuls)</button><button class="btn" id="rand-btn">Fyll med tilfeldig</button></div>
+    <div id="ram-out"></div>
+    <p class="note" style="margin-top:8px">Adressevelgeren er en <em>dekoder</em>: 3 adressebits blir til nøyaktig én av 8 linjer. Bare raden på den linjen får klokkepulsen når du skriver, og bare den sender verdien sin ut når du leser.</p>
+  </div>
+</div>
+
+<div class="explanation">
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="t-loop">Tilbakekobling</button>
+    <button class="tab-btn" data-tab="t-clock">Klokka</button>
+    <button class="tab-btn" data-tab="t-sram">RAM i virkeligheten</button>
+    <button class="tab-btn" data-tab="t-forget">Hvorfor glemmer den?</button>
+  </div>
+  <div id="t-loop" class="tab-content active">
+    <h2>Tilbakekobling</h2>
+    <p>I låsen går utgangen fra hver NOR-gate inn i den andre. Er Q = 1, holder det den nederste gaten på 0, og den 0-en holder Q på 1. Kretsen holder seg selv fast, helt til noen dytter den med S eller R.</p>
+    <p>Det er det samme som en lysbryter som blir stående der du satte den: den «husker» om du slo den av eller på. Forskjellen er at denne kan settes og leses av andre kretser, milliarder av ganger i sekundet.</p>
+    <p>Hvis både S og R er 1 samtidig, blir begge utgangene 0. Det gir ingen mening (Q og Q̄ skal være motsatte), så det er «forbudt». D-vippen under løser dette ved å lage S og R av ett enkelt signal, D, slik at de aldri kan være 1 samtidig.</p>
+  </div>
+  <div id="t-clock" class="tab-content">
+    <h2>Klokka</h2>
+    <p>Klokka i en datamaskin er en krystall av kvarts som vibrerer med en helt fast frekvens. En prosessor på 3 GHz får 3 milliarder klokkepulser i sekundet. Mellom to pulser rekker lyset å gå bare 10 centimeter.</p>
+    <p>I kapittel 7 kan du styre klokka til datamaskinen selv: én puls om gangen, eller fortere.</p>
+  </div>
+  <div id="t-sram" class="tab-content">
+    <h2>RAM i virkeligheten</h2>
+    <p><strong>SRAM</strong> (statisk) er bygget omtrent som låsen her, med 6 transistorer per bit. Den er rask og brukes i hurtigminnet inne i prosessoren.</p>
+    <p><strong>DRAM</strong> (dynamisk) er det som sitter på minnebrikkene. Den bruker bare én transistor og en ørliten kondensator per bit, som et lite batteri som enten er ladet (1) eller tomt (0). Ladningen lekker, så hele minnet må friskes opp rundt hvert 64. millisekund. Til gjengjeld får det plass milliarder av bits.</p>
+    <p>16 GB RAM er 16 × 8 = 128 milliarder bits, altså 128 milliarder slike små kondensatorer.</p>
+  </div>
+  <div id="t-forget" class="tab-content">
+    <h2>Hvorfor glemmer den?</h2>
+    <p>Låsen husker bare så lenge den har strøm. Skru av, og tilbakekoblingen stopper. Derfor forsvinner alt i RAM når maskinen slås av.</p>
+    <p>Minnepinner og SSD-er bruker <strong>flash</strong>: en transistor med et ekstra styre som er helt omgitt av isolasjon. Elektroner som presses inn der, blir fanget og kan sitte i mange år uten strøm. Det er derfor bildene dine er der neste morgen.</p>
+  </div>
+</div>
+
+<div id="chapter-foot"></div>
+
+<script src="felles.js"></script>
+<script>
+(function(){
+'use strict';
+Felles.init('minne');
+const $=id=>document.getElementById(id);
+const {mk,path,drawGate}=Felles;
+function wire(g,pts,v){mk('path',{d:path(pts),class:'wire'+(v?' live':'')},g)}
+function input(g,id,x,y,val,onflip){
+  const h=mk('g',{class:'in-hit',tabindex:0,role:'switch','aria-checked':!!val,'aria-label':'Inngang '+id},g);
+  mk('rect',{x:x-26,y:y-15,width:52,height:30,rx:6,fill:val?'#00ff8822':'#0a0a18',stroke:val?'var(--green)':'var(--mid)','stroke-width':1.5},h);
+  mk('text',{x,y:y+5,'text-anchor':'middle','font-size':14,'font-weight':'bold',fill:val?'var(--green)':'var(--mid)',text:`${id}=${val}`},h);
+  h.addEventListener('click',onflip);h.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();onflip()}});
+}
+function led(g,x,y,v,label){
+  mk('circle',{cx:x,cy:y,r:13,fill:v?'var(--green)':'#1a0b0b',stroke:v?'var(--green)':'#3a1a1a','stroke-width':2,style:v?'filter:drop-shadow(0 0 6px var(--green))':''},g);
+  mk('text',{x:x+22,y:y+5,'font-size':14,fill:v?'var(--green)':'var(--dim)',text:label},g);
+}
+
+// ══════════ SR latch ══════════
+let S=0,R=0,Q=0,Qn=1;
+const log=[];
+function settle(){
+  for(let i=0;i<6;i++){const q=(R|Qn)?0:1,qn=(S|Q)?0:1;if(q===Q&&qn===Qn)break;Q=q;Qn=qn}
+}
+function drawSR(changed){
+  settle();
+  const svg=$('sr');svg.innerHTML='';
+  const wg=mk('g',{},svg),gg=mk('g',{},svg);
+  const g1=drawGate(gg,'NOR',230,70,Q,{w:80,h:60});
+  const g2=drawGate(gg,'NOR',230,190,Qn,{w:80,h:60});
+  // inputs
+  wire(wg,[[106,g1.ins[0][1]],g1.ins[0]],R);
+  wire(wg,[[106,g2.ins[1][1]],g2.ins[1]],S);
+  // outputs
+  wire(wg,[g1.out,[440,70]],Q);
+  wire(wg,[g2.out,[440,190]],Qn);
+  // feedback: Q -> g2 upper input, Qn -> g1 lower input (crossing)
+  wire(wg,[[350,70],[350,110],[200,150],[200,g2.ins[0][1]],g2.ins[0]],Q);
+  wire(wg,[[350,190],[350,150],[200,110],[200,g1.ins[1][1]],g1.ins[1]],Qn);
+  mk('circle',{cx:350,cy:70,r:4,fill:Q?'var(--yellow)':'var(--mid)'},gg);
+  mk('circle',{cx:350,cy:190,r:4,fill:Qn?'var(--yellow)':'var(--mid)'},gg);
+  led(gg,460,70,Q,'Q = '+Q);
+  led(gg,460,190,Qn,'Q̄ = '+Qn);
+  input(gg,'R',80,g1.ins[0][1],R,()=>{R^=1;drawSR('R');focus('#sr [aria-label="Inngang R"]')});
+  input(gg,'S',80,g2.ins[1][1],S,()=>{S^=1;drawSR('S');focus('#sr [aria-label="Inngang S"]')});
+
+  let txt;
+  if(S&&R)txt='<strong style="color:var(--orange)">Begge er 1:</strong> begge gatene tvinges til 0, så Q og Q̄ er like. Det er den «forbudte» tilstanden. Slå av én av dem.';
+  else if(S)txt='<strong>S = 1</strong> tvinger den nederste gaten til 0. Den 0-en går opp til den øverste gaten, som da gir Q = 1.';
+  else if(R)txt='<strong>R = 1</strong> tvinger den øverste gaten til 0, altså Q = 0. Den nederste gaten får to nuller og gir Q̄ = 1.';
+  else txt=`<strong>Begge er 0:</strong> ingenting dytter på kretsen, men den holder fast på Q = ${Q} fordi de to gatene holder hverandre. <strong>Den husker.</strong>`;
+  $('sr-text').innerHTML=txt;
+  $('sr-mem').innerHTML=!S&&!R?`Låsen husker: <b>${Q}</b>`:S&&R?'Forbudt tilstand':`Låsen settes til <b>${Q}</b>`;
+  if(changed){log.unshift(`${changed} → ${changed==='S'?S:R} &nbsp;·&nbsp; Q = <b>${Q}</b>${!S&&!R?' (husket)':''}`);if(log.length>12)log.pop()}
+  $('sr-log').innerHTML=log.length?log.map(l=>`<div>${l}</div>`).join(''):'<div>Prøv: S på, S av. Er Q fortsatt 1?</div>';
+}
+function focus(sel){const n=document.querySelector(sel);if(n)n.focus()}
+drawSR();
+
+// ══════════ D flip-flop timing diagram ══════════
+let D=0,Qd=0,hist=[],auto=null;
+const STEP=12,MAXN=44;
+function sample(clk){hist.push({d:D,c:clk,q:Qd});if(hist.length>MAXN)hist.shift()}
+function drawWave(){
+  const svg=$('wave');svg.innerHTML='';
+  const rows=[['D',40,'var(--cyan)','d'],['KLOKKE',100,'var(--yellow)','c'],['Q',160,'var(--green)','q']];
+  rows.forEach(([n,y,c,k])=>{
+    mk('text',{x:10,y:y+4,'font-size':11,fill:c,text:n},svg);
+    mk('line',{x1:70,y1:y+14,x2:590,y2:y+14,stroke:'#15152a'},svg);
+    if(!hist.length)return;
+    let d='';hist.forEach((h,i)=>{const x=70+i*STEP,yy=h[k]?y-14:y+14;d+=(i?` L${x},${yy}`:`M${x},${yy}`)+` L${x+STEP},${yy}`});
+    mk('path',{d,fill:'none',stroke:c,'stroke-width':2.5},svg);
+  });
+  // mark clock edges
+  hist.forEach((h,i)=>{if(h.c&&(!hist[i-1]||!hist[i-1].c)){const x=70+i*STEP;mk('line',{x1:x,y1:20,x2:x,y2:180,stroke:'#ffe06633','stroke-dasharray':'3 3'},svg)}});
+  $('d-v').textContent=D;$('d-sw').classList.toggle('on',!!D);$('d-sw').setAttribute('aria-checked',!!D);
+}
+function tick(){sample(0);drawWave()}
+function pulse(){Qd=D;sample(1);sample(1);drawWave()}
+function toggleD(){D^=1;sample(0);drawWave()}
+$('d-sw').onclick=toggleD;$('d-sw').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();toggleD()}};
+$('clk-btn').onclick=()=>{sample(0);pulse()};
+$('auto-btn').onclick=()=>{
+  if(auto){clearInterval(auto);auto=null;$('auto-btn').classList.remove('on');$('auto-btn').textContent='Klokka går';return}
+  $('auto-btn').classList.add('on');$('auto-btn').textContent='Stopp klokka';
+  let n=0;auto=setInterval(()=>{n++;if(n%6===0)pulse();else tick()},160);
+};
+$('wave-clear').onclick=()=>{hist=[];for(let i=0;i<4;i++)sample(0);drawWave()};
+for(let i=0;i<4;i++)sample(0);drawWave();
+$('clock-fact').innerHTML='Datamaskinen i kapittel 7 går så sakte du vil. En vanlig prosessor slår <strong>flere milliarder</strong> ganger i sekundet.';
+
+// ══════════ RAM ══════════
+const mem=new Array(8).fill(0);
+let addr=0,data=0,wrote=-1;
+const ramEl=$('ram');
+function bitButtons(el,n,get,set,cls){
+  el.innerHTML='';
+  for(let i=n-1;i>=0;i--){const b=document.createElement('button');b.className='bitbtn '+(cls||'');b.dataset.i=i;b.onclick=()=>{set(get()^(1<<i));drawRam()};el.appendChild(b)}
+}
+bitButtons($('addr-in'),3,()=>addr,v=>addr=v,'abtn');
+bitButtons($('data-in'),8,()=>data,v=>data=v);
+function drawRam(){
+  ramEl.innerHTML='';
+  for(let a=0;a<8;a++){
+    const sel=a===addr;
+    const dot=document.createElement('span');dot.className='ram-sel'+(sel?' on':'');ramEl.appendChild(dot);
+    const ad=document.createElement('span');ad.className='ram-addr'+(sel?' sel':'');ad.textContent=a.toString(2).padStart(3,'0');ramEl.appendChild(ad);
+    const row=document.createElement('span');row.className='ram-row'+(sel?' sel':'')+(a===wrote?' wrote':'');
+    for(let i=7;i>=0;i--){const l=document.createElement('span');l.className='led'+((mem[a]>>i)&1?' on':'');row.appendChild(l)}
+    ramEl.appendChild(row);
+    const dec=document.createElement('span');dec.className='ram-dec';dec.textContent=mem[a];ramEl.appendChild(dec);
+  }
+  document.querySelectorAll('#addr-in .bitbtn').forEach(b=>{const on=(addr>>+b.dataset.i)&1;b.classList.toggle('on',!!on);b.textContent=on})
+  document.querySelectorAll('#data-in .bitbtn').forEach(b=>{const on=(data>>+b.dataset.i)&1;b.classList.toggle('on',!!on);b.textContent=on})
+  $('addr-dec').textContent='= '+addr;$('data-dec').textContent='= '+data;
+  $('ram-out').innerHTML=`Les fra adresse ${addr}: <b>${mem[addr].toString(2).padStart(8,'0')}</b> = <b>${mem[addr]}</b>`;
+}
+$('write-btn').onclick=()=>{mem[addr]=data;wrote=addr;drawRam();setTimeout(()=>{wrote=-1;drawRam()},500)};
+$('rand-btn').onclick=()=>{for(let i=0;i<8;i++)mem[i]=Math.floor(Math.random()*256);drawRam()};
+drawRam();
+})();
+</script>
+</body>
+</html>

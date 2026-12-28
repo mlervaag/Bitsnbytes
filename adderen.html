@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bits &amp; Bytes — Adderen</title>
+<link rel="stylesheet" href="felles.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#00ff88; --green-dim:#00ff8833;
+  --cyan:#00ccff;  --cyan-dim:#00ccff33;
+  --mag:#ff66cc;   --mag-dim:#ff66cc33;
+  --orange:#ffaa33;--orange-dim:#ffaa3333;
+  --red-dim:#ff444444;
+  --bg:#0a0a1a; --surface:#0d0d22;
+  --wire-off:#1e1e32; --gate-off:#2e2e48;
+  --dim:#445; --mid:#88a; --bright:#dde;
+}
+body{background:var(--bg);color:var(--bright);font-family:'Courier New',monospace;min-height:100vh;overflow-x:hidden}
+
+/* ── Header ── */
+header{text-align:center;padding:12px 0 2px}
+header h1{font-size:1.3rem;color:var(--green);text-shadow:0 0 12px #00ff8844;letter-spacing:3px}
+header p{font-size:.68rem;color:var(--dim);margin-top:1px}
+
+/* ── Controls ── */
+#controls{display:flex;justify-content:center;align-items:center;gap:12px;padding:6px 10px 2px;flex-wrap:wrap}
+.val-box{background:#0c0c1e;border:1px solid #1a1a30;border-radius:8px;padding:5px 12px;text-align:center}
+.val-box.a-box{border-color:var(--cyan-dim)}
+.val-box.b-box{border-color:var(--mag-dim)}
+.val-box label{display:block;font-size:.58rem;color:var(--dim)}
+.val-box .num{font-size:1.4rem;display:inline-block}
+.a-box .num{color:var(--cyan)} .b-box .num{color:var(--mag)}
+.val-box .bin{font-size:.68rem;letter-spacing:2px;margin-top:1px}
+.a-box .bin{color:var(--cyan)} .b-box .bin{color:var(--mag)}
+.val-box .btn-row{display:flex;gap:3px;justify-content:center;margin-top:2px}
+.val-box button{width:24px;height:20px;border-radius:3px;cursor:pointer;font-size:.8rem;background:transparent;transition:.15s}
+.a-box button{border:1px solid var(--cyan-dim);color:var(--cyan)}
+.b-box button{border:1px solid var(--mag-dim);color:var(--mag)}
+.val-box button:hover{background:#ffffff11}
+.val-box button:active{transform:scale(.9)}
+.op{font-size:1.4rem;color:var(--mid)}
+
+/* ── Speed ── */
+#speed-bar{text-align:center;padding:2px 0;font-size:.62rem;color:var(--dim)}
+#speed-bar input{width:80px;accent-color:var(--green);vertical-align:middle}
+#speed-bar span{color:var(--green)}
+#speed-bar button{background:none;border:1px solid var(--green-dim);color:var(--green);border-radius:3px;padding:1px 5px;cursor:pointer;font-size:.6rem;margin-left:4px}
+
+/* ══ Paper Addition ══ */
+#paper-wrap{
+  max-width:520px;margin:6px auto 2px;
+  background:#0c0c1f;border:1px solid #1a1a35;border-radius:8px;
+  padding:10px 16px 8px;
+}
+#paper-title{font-size:.7rem;color:var(--dim);text-align:center;margin-bottom:6px}
+#paper-grid{display:grid;grid-template-columns:50px repeat(5,1fr);gap:2px 4px;align-items:center;font-size:.78rem}
+.paper-label{text-align:right;padding-right:6px;font-size:.68rem}
+.paper-label.carry-l{color:var(--orange)}
+.paper-label.a-l{color:var(--cyan)}
+.paper-label.b-l{color:var(--mag)}
+.paper-label.sum-l{color:var(--green)}
+.paper-cell{
+  width:40px;height:34px;margin:0 auto;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:6px;font-size:1rem;font-weight:bold;
+  background:#111;border:1.5px solid #222;color:#333;
+  transition:.3s;
+}
+.paper-cell.on-cyan{background:#00ccff22;border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 6px #00ccff44}
+.paper-cell.on-mag{background:#ff66cc22;border-color:var(--mag);color:var(--mag);box-shadow:0 0 6px #ff66cc44}
+.paper-cell.on-orange{background:#ffaa3322;border-color:var(--orange);color:var(--orange);box-shadow:0 0 6px #ffaa3344}
+.paper-cell.on-green{background:#00ff8822;border-color:var(--green);color:var(--green);box-shadow:0 0 8px #00ff8844}
+.paper-cell.off{background:#1a080822;border-color:#331111;color:#ff444466}
+.paper-sep{grid-column:1/-1;height:1px;background:#333;margin:2px 0}
+#paper-bits-label{
+  display:grid;grid-template-columns:50px repeat(5,1fr);
+  font-size:.55rem;color:#334;text-align:center;margin-top:1px;
+}
+#paper-bits-label span:first-child{text-align:right;padding-right:6px}
+
+/* ── Step description ── */
+#step-desc{
+  text-align:center;padding:4px 10px;
+  font-size:.72rem;color:var(--mid);min-height:1.2em;
+  font-family:'Segoe UI',sans-serif;
+}
+#step-desc strong{color:var(--green)}
+
+/* ── Color legend ── */
+#legend{
+  display:flex;justify-content:center;gap:14px;padding:2px 0 4px;
+  font-size:.58rem;font-family:'Segoe UI',sans-serif;
+}
+.leg{display:flex;align-items:center;gap:3px}
+.leg-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* ── SVG ── */
+#circuit-wrap{width:100%;max-width:1060px;margin:0 auto;padding:0 6px}
+#circuit-svg{width:100%;height:auto;display:block}
+
+/* ── Result ── */
+#result-bar{display:flex;justify-content:center;align-items:center;gap:14px;padding:8px 0 4px;flex-wrap:wrap}
+.result-bits{display:flex;gap:4px}
+.result-bit{
+  width:30px;height:30px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.85rem;font-weight:bold;
+  border:2px solid #333;background:#111;color:#444;transition:.3s;
+}
+.result-bit.on{background:var(--green);color:var(--bg);border-color:var(--green);box-shadow:0 0 6px var(--green),0 0 12px #00ff8844}
+.result-bit.off{background:#1a0808;color:#ff444477;border-color:#331111}
+.result-dec{font-size:2rem;color:var(--green);text-shadow:0 0 10px #00ff8844}
+.result-label{font-size:.55rem;color:var(--dim);text-align:center}
+
+/* ── Tooltip ── */
+.tooltip{position:fixed;background:#111e;border:1px solid var(--green-dim);color:var(--bright);font-size:.68rem;padding:4px 8px;border-radius:4px;pointer-events:none;z-index:99;backdrop-filter:blur(6px);display:none;font-family:'Segoe UI',sans-serif;max-width:220px;line-height:1.4}
+
+/* ── Explanation ── */
+#explanation{max-width:860px;margin:18px auto 0;padding:0 16px 50px}
+.tab-nav{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:10px}
+.tab-btn{padding:4px 10px;background:#111;border:1px solid #222;color:var(--dim);font-size:.7rem;border-radius:6px 6px 0 0;cursor:pointer;transition:.15s;font-family:'Segoe UI',sans-serif}
+.tab-btn:hover{background:#1a1a2a;color:#aab}
+.tab-btn.active{background:var(--bg);border-color:var(--green-dim);border-bottom-color:var(--bg);color:var(--green)}
+.tab-content{display:none}.tab-content.active{display:block}
+#explanation h2{color:var(--green);font-size:1rem;margin:18px 0 6px;border-bottom:1px solid #1a2a1a;padding-bottom:3px}
+#explanation h3{color:#88ccaa;font-size:.85rem;margin:12px 0 4px}
+#explanation p,#explanation li{color:#bbb;font-size:.78rem;line-height:1.55;font-family:'Segoe UI',Arial,sans-serif}
+#explanation ul{padding-left:18px;margin:4px 0}
+#explanation code{background:#151525;color:var(--green);padding:1px 4px;border-radius:3px;font-size:.76rem}
+.tt{border-collapse:collapse;margin:5px 0 8px;font-size:.74rem}
+.tt th,.tt td{border:1px solid #2a2a3a;padding:3px 7px;text-align:center}
+.tt th{background:#151525;color:var(--green)}.tt td{color:#ccc}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BITS &amp; BYTES</h1>
+  <p>Interaktiv 4-bit Ripple-Carry Adder</p>
+  <nav id="chapter-nav"></nav>
+</header>
+
+<div id="controls">
+  <div class="val-box a-box">
+    <label>Tall A</label>
+    <span class="num" id="val-a">7</span>
+    <div class="bin" id="bin-a">0111</div>
+    <div class="btn-row"><button onclick="changeVal('a',-1)">-</button><button onclick="changeVal('a',1)">+</button></div>
+  </div>
+  <div class="op">+</div>
+  <div class="val-box b-box">
+    <label>Tall B</label>
+    <span class="num" id="val-b">5</span>
+    <div class="bin" id="bin-b">0101</div>
+    <div class="btn-row"><button onclick="changeVal('b',-1)">-</button><button onclick="changeVal('b',1)">+</button></div>
+  </div>
+</div>
+
+<div id="speed-bar">
+  Hastighet: <input type="range" id="speed-slider" min="1" max="10" value="4">
+  <span id="speed-lbl">4x</span>
+  <button onclick="runAnimation()">Spill av</button>
+</div>
+
+<!-- ══ PAPER ADDITION ══ -->
+<div id="paper-wrap">
+  <div id="paper-title">Binær addisjon &mdash; kolonne for kolonne</div>
+  <div id="paper-grid">
+    <div class="paper-label carry-l">Mente:</div>
+    <div class="paper-cell" id="pc-c4" style="visibility:hidden"></div>
+    <div class="paper-cell" id="pc-c3"></div>
+    <div class="paper-cell" id="pc-c2"></div>
+    <div class="paper-cell" id="pc-c1"></div>
+    <div class="paper-cell" id="pc-c0" style="color:#334;font-size:.7rem">0</div>
+
+    <div class="paper-label a-l">A:</div>
+    <div class="paper-cell" style="visibility:hidden"></div>
+    <div class="paper-cell" id="pc-a3"></div>
+    <div class="paper-cell" id="pc-a2"></div>
+    <div class="paper-cell" id="pc-a1"></div>
+    <div class="paper-cell" id="pc-a0"></div>
+
+    <div class="paper-label b-l">+ B:</div>
+    <div class="paper-cell" style="visibility:hidden"></div>
+    <div class="paper-cell" id="pc-b3"></div>
+    <div class="paper-cell" id="pc-b2"></div>
+    <div class="paper-cell" id="pc-b1"></div>
+    <div class="paper-cell" id="pc-b0"></div>
+
+    <div class="paper-sep"></div>
+
+    <div class="paper-label sum-l">Sum:</div>
+    <div class="paper-cell" id="pc-s4"></div>
+    <div class="paper-cell" id="pc-s3"></div>
+    <div class="paper-cell" id="pc-s2"></div>
+    <div class="paper-cell" id="pc-s1"></div>
+    <div class="paper-cell" id="pc-s0"></div>
+  </div>
+  <div id="paper-bits-label">
+    <span></span><span>S4</span><span>Bit 3</span><span>Bit 2</span><span>Bit 1</span><span>Bit 0</span>
+  </div>
+</div>
+
+<div id="step-desc">&nbsp;</div>
+
+<div id="legend">
+  <div class="leg"><span class="leg-dot" style="background:var(--cyan)"></span> A-bits</div>
+  <div class="leg"><span class="leg-dot" style="background:var(--mag)"></span> B-bits</div>
+  <div class="leg"><span class="leg-dot" style="background:var(--orange)"></span> Mente (carry)</div>
+  <div class="leg"><span class="leg-dot" style="background:var(--green)"></span> Sum (resultat)</div>
+</div>
+
+<!-- ══ SVG CIRCUIT ══ -->
+<div id="circuit-wrap">
+  <svg id="circuit-svg" viewBox="0 0 1060 500" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <filter id="gl-g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.5" result="b"/><feFlood flood-color="#00ff88" flood-opacity=".5" result="c"/><feComposite in="c" in2="b" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="gl-c" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2" result="b"/><feFlood flood-color="#00ccff" flood-opacity=".5" result="c"/><feComposite in="c" in2="b" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="gl-m" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2" result="b"/><feFlood flood-color="#ff66cc" flood-opacity=".5" result="c"/><feComposite in="c" in2="b" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="gl-o" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2" result="b"/><feFlood flood-color="#ffaa33" flood-opacity=".5" result="c"/><feComposite in="c" in2="b" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="gl-gate" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5" result="b"/><feFlood flood-color="#00ff88" flood-opacity=".25" result="c"/><feComposite in="c" in2="b" operator="in" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#2a2a40"/></marker>
+    </defs>
+    <g id="bg-dots" opacity=".04"></g>
+    <g id="fa-boxes"></g>
+    <g id="wires-carry"></g>
+    <g id="wires"></g>
+    <g id="gates"></g>
+    <g id="labels"></g>
+    <g id="signals"></g>
+  </svg>
+</div>
+
+<!-- ══ RESULT ══ -->
+<div id="result-bar">
+  <div>
+    <div class="result-bits" id="result-bits"></div>
+    <div class="result-label">S4 &nbsp;S3 &nbsp;S2 &nbsp;S1 &nbsp;S0</div>
+  </div>
+  <div>
+    <div class="result-dec" id="result-dec">= ?</div>
+    <div class="result-label">desimal</div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<!-- ══ EXPLANATION ══ -->
+<div id="explanation">
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab('tab-binary')">Binære tall</button>
+    <button class="tab-btn" onclick="showTab('tab-gates')">Logiske gater</button>
+    <button class="tab-btn" onclick="showTab('tab-adder')">Full Adder</button>
+    <button class="tab-btn" onclick="showTab('tab-ripple')">Ripple-Carry</button>
+    <button class="tab-btn" onclick="showTab('tab-real')">I virkeligheten</button>
+  </div>
+
+  <div id="tab-binary" class="tab-content active">
+    <h2>Hva er binære tall?</h2>
+    <p>Vi bruker <strong>desimalsystemet</strong> (base 10) med sifrene 0-9. Datamaskiner bruker <strong>binærsystemet</strong> (base 2) med bare <code>0</code> og <code>1</code>.</p>
+    <p>Hvert siffer kalles en <strong>bit</strong>. En bit er enten av (0) eller på (1) &mdash; som en lysbryter.</p>
+    <h3>Posisjonsverdi</h3>
+    <table class="tt">
+      <tr><th>Posisjon</th><th>3</th><th>2</th><th>1</th><th>0</th></tr>
+      <tr><td>Verdi</td><td>8</td><td>4</td><td>2</td><td>1</td></tr>
+    </table>
+    <p>Eksempel: <code>1101</code> = 8 + 4 + 0 + 1 = <strong>13</strong></p>
+    <h3>4 bits = 0 til 15</h3>
+    <table class="tt">
+      <tr><th>Des.</th><th>Bin.</th><th>Des.</th><th>Bin.</th><th>Des.</th><th>Bin.</th><th>Des.</th><th>Bin.</th></tr>
+      <tr><td>0</td><td>0000</td><td>4</td><td>0100</td><td>8</td><td>1000</td><td>12</td><td>1100</td></tr>
+      <tr><td>1</td><td>0001</td><td>5</td><td>0101</td><td>9</td><td>1001</td><td>13</td><td>1101</td></tr>
+      <tr><td>2</td><td>0010</td><td>6</td><td>0110</td><td>10</td><td>1010</td><td>14</td><td>1110</td></tr>
+      <tr><td>3</td><td>0011</td><td>7</td><td>0111</td><td>11</td><td>1011</td><td>15</td><td>1111</td></tr>
+    </table>
+    <h3>Hvorfor binært?</h3>
+    <p>Elektronikk kan enkelt skille mellom to spenningsnivåer (høy/lav = 1/0), men ikke ti. Binært er derfor det naturlige «språket» for datamaskiner.</p>
+  </div>
+
+  <div id="tab-gates" class="tab-content">
+    <h2>Logiske gater</h2>
+    <p>Byggesteinene i alle digitale kretser. Tar inn to bits, gir ut en bit.</p>
+    <h3>AND («og»)</h3>
+    <p>Gir <code>1</code> bare når <strong>begge</strong> er <code>1</code>.</p>
+    <table class="tt"><tr><th>A</th><th>B</th><th>AND</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>1</td><td>1</td><td>1</td></tr></table>
+    <h3>OR («eller»)</h3>
+    <p>Gir <code>1</code> når <strong>minst én</strong> er <code>1</code>.</p>
+    <table class="tt"><tr><th>A</th><th>B</th><th>OR</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>1</td></tr></table>
+    <h3>XOR («eksklusiv eller»)</h3>
+    <p>Gir <code>1</code> når inngangene er <strong>forskjellige</strong>.</p>
+    <table class="tt"><tr><th>A</th><th>B</th><th>XOR</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></table>
+    <p>XOR er nøkkelen til addisjon: <code>1 + 1 = 10</code> &mdash; XOR gir sum-biten (0), AND gir menten (1)!</p>
+  </div>
+
+  <div id="tab-adder" class="tab-content">
+    <h2>Full Adder &mdash; 1-bit addisjon</h2>
+    <p>Legger sammen to bits (A, B) pluss en <strong>mente</strong> (Carry in). Gir:</p>
+    <ul><li><strong>Sum (S)</strong> &mdash; resultatet</li><li><strong>Carry out (Cout)</strong> &mdash; menten videre</li></ul>
+    <h3>Sannhetstabell</h3>
+    <table class="tt">
+      <tr><th>A</th><th>B</th><th>Cin</th><th>Sum</th><th>Cout</th></tr>
+      <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+      <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+      <tr><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+      <tr><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+    </table>
+    <h3>5 gater</h3>
+    <ul>
+      <li><strong>XOR1:</strong> <code>P = A XOR B</code> &mdash; delvis sum</li>
+      <li><strong>AND1:</strong> <code>G = A AND B</code> &mdash; direkte carry</li>
+      <li><strong>XOR2:</strong> <code>S = P XOR Cin</code> &mdash; endelig sum</li>
+      <li><strong>AND2:</strong> <code>H = P AND Cin</code> &mdash; propagert carry</li>
+      <li><strong>OR:</strong> <code>Cout = G OR H</code> &mdash; total carry</li>
+    </ul>
+  </div>
+
+  <div id="tab-ripple" class="tab-content">
+    <h2>4-bit Ripple-Carry Adder</h2>
+    <p>Fire full adders i serie. Carry «bølger» fra bit 0 til bit 3.</p>
+    <ul>
+      <li><strong>FA0:</strong> A0 + B0 + 0 &rarr; S0, C0</li>
+      <li><strong>FA1:</strong> A1 + B1 + C0 &rarr; S1, C1</li>
+      <li><strong>FA2:</strong> A2 + B2 + C1 &rarr; S2, C2</li>
+      <li><strong>FA3:</strong> A3 + B3 + C2 &rarr; S3, S4</li>
+    </ul>
+    <h3>Hvorfor «Ripple»?</h3>
+    <p>FA0 må beregnes før FA1 kan starte, osv. Menten «bølger» gjennom &mdash; som dominobrikker. Se animasjonen!</p>
+  </div>
+
+  <div id="tab-real" class="tab-content">
+    <h2>I virkeligheten</h2>
+    <p>En moderne CPU har <strong>milliarder</strong> gater. ALU-en bruker samme prinsipp, men 64-bit og med <strong>carry-lookahead</strong> for parallell carry &mdash; addisjon på under ett nanosekund!</p>
+    <p>Gater bygges av <strong>transistorer</strong> (små elektroniske brytere i silisium). Vår 4-bit adder med 20 gater trenger ~150-200 transistorer. En moderne brikke har transistorer på bare noen få nanometer.</p>
+    <h3>Neste steg: en hel datamaskin</h3>
+    <p>Kobler du to slike addere sammen, får du en 8-bits adder. Legg til registre, minne, en buss og en kontrollenhet, så har du en datamaskin som kan kjøre programmer. <a href="datamaskin.html" style="color:var(--green)">Bygg den i kapittel 7 &rarr;</a></p>
+  </div>
+</div>
+
+<div id="chapter-foot"></div>
+<script src="felles.js"></script>
+<script>
+Felles.init('adderen');
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+const NS='http://www.w3.org/2000/svg';
+let valA=7,valB=5,animSpeed=4,timers=[],EW={},EG={},ES={};
+
+// ── Layout ──
+const FA_W=230;
+const faL=i=>50+(3-i)*FA_W;
+const faCx=i=>faL(i)+FA_W/2;
+const GW=50,GH=26;
+
+// Y coords — top-to-bottom: input → gates → carry → output
+const Y={
+  aLbl:16, aDot:36,
+  bLbl:60, bDot:78,
+  arr1:96,
+  boxT:106,
+  xor1:122, and1:122,
+  pY:172,
+  xor2:190, and2:190,
+  or:262,
+  boxB:308,
+  cOut:324, cChain:354,
+  arr2:382,
+  sDot:406, sLbl:430,
+};
+
+// ══════════════════════════════════════════
+//  SVG HELPERS
+// ══════════════════════════════════════════
+function mk(tag,a,p){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(a)){if(k==='text'){e.textContent=v;continue}e.setAttribute(k,v)}if(p)p.appendChild(e);return e}
+function addW(id,pts,p,a){const d=pts.map((q,i)=>`${i?'L':'M'}${q[0]},${q[1]}`).join(' ');const e=mk('path',Object.assign({d,fill:'none',stroke:'var(--wire-off)','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round',id:'w-'+id},a||{}),p);EW[id]=e;return e}
+function addGate(id,type,x,y,p){const g=mk('g',{id:'g-'+id,transform:`translate(${x},${y})`},p);if(type==='XOR'){mk('path',{d:`M3,0 Q${GW/2},${GH/2} 3,${GH}`,fill:'none',stroke:'var(--gate-off)','stroke-width':1.3},g);mk('path',{d:`M7,0 Q${GW/2+2},${GH/2} 7,${GH} Q${GW-5},${GH} ${GW-1},${GH/2} Q${GW-5},0 7,0 Z`,fill:'var(--surface)',stroke:'var(--gate-off)','stroke-width':1.3},g)}else if(type==='AND'){mk('path',{d:`M7,0 L7,${GH} L${GW/2},${GH} Q${GW-1},${GH} ${GW-1},${GH/2} Q${GW-1},0 ${GW/2},0 Z`,fill:'var(--surface)',stroke:'var(--gate-off)','stroke-width':1.3},g)}else{mk('path',{d:`M5,0 Q${GW/2},${GH/2} 5,${GH} Q${GW/2-2},${GH} ${GW-1},${GH/2} Q${GW/2-2},0 5,0 Z`,fill:'var(--surface)',stroke:'var(--gate-off)','stroke-width':1.3},g)}mk('text',{x:GW/2,y:GH/2+4,'text-anchor':'middle','font-size':7.5,fill:'var(--gate-off)','font-family':'monospace','font-weight':'bold',text:type},g);EG[id]=g;return g}
+function addDot(id,cx,cy,r,p,cls){const c=mk('circle',{cx,cy,r,fill:'#111',stroke:'var(--wire-off)','stroke-width':1.6,id:'d-'+id,'data-cls':cls||''},p);EG[id]=c;return c}
+function addTxt(x,y,t,f,s,p,o){return mk('text',Object.assign({x,y,'text-anchor':'middle','font-size':s,fill:f,'font-family':'monospace',text:t},o||{}),p)}
+function addSig(id,x,y,p){const t=mk('text',{x,y,'text-anchor':'middle','font-size':8,fill:'transparent','font-family':'monospace',text:'','font-weight':'bold'},p);ES[id]=t;return t}
+
+// ══════════════════════════════════════════
+//  BUILD
+// ══════════════════════════════════════════
+function buildCircuit(){
+  ['bg-dots','fa-boxes','wires-carry','wires','gates','labels','signals'].forEach(id=>document.getElementById(id).innerHTML='');
+  EW={};EG={};ES={};
+  const dotsG=document.getElementById('bg-dots');
+  const boxG=document.getElementById('fa-boxes');
+  const carryG=document.getElementById('wires-carry');
+  const wireG=document.getElementById('wires');
+  const gateG=document.getElementById('gates');
+  const lblG=document.getElementById('labels');
+  const sigG=document.getElementById('signals');
+
+  for(let x=10;x<1060;x+=20)for(let y=10;y<500;y+=20)mk('circle',{cx:x,cy:y,r:.4,fill:'#fff'},dotsG);
+
+  // MSB / LSB
+  addTxt(faL(3)+30,Y.aLbl-4,'MSB','#222838',7,lblG);
+  addTxt(faL(0)+FA_W-30,Y.aLbl-4,'LSB','#222838',7,lblG);
+
+  for(let i=0;i<4;i++){
+    const lx=faL(i),cx=faCx(i);
+    const aX=cx-20,bX=cx+20;
+
+    // FA box
+    mk('rect',{x:lx+16,y:Y.boxT,width:FA_W-32,height:Y.boxB-Y.boxT,rx:6,fill:'#0b0b1c',stroke:'#181835','stroke-width':1},boxG);
+    addTxt(cx,Y.boxB+13,`FA${i}`,'#222838',9,lblG);
+
+    // Flow arrows
+    mk('path',{d:`M${cx},${Y.arr1} L${cx},${Y.boxT-3}`,stroke:'#222838','stroke-width':1,fill:'none','marker-end':'url(#arr)'},lblG);
+    mk('path',{d:`M${cx-10},${Y.arr2-6} L${cx-10},${Y.sDot-14}`,stroke:'#222838','stroke-width':1,fill:'none','marker-end':'url(#arr)'},lblG);
+
+    // ── Input A (cyan) ──
+    addTxt(aX,Y.aLbl,`A${i}`,'#00ccff66',8,lblG);
+    addDot(`a${i}`,aX,Y.aDot,7,gateG,'a');
+    addSig(`va${i}`,aX,Y.aDot+3,sigG);
+
+    // ── Input B (magenta) ──
+    addTxt(bX,Y.bLbl,`B${i}`,'#ff66cc66',8,lblG);
+    addDot(`b${i}`,bX,Y.bDot,7,gateG,'b');
+    addSig(`vb${i}`,bX,Y.bDot+3,sigG);
+
+    // ── Wires: inputs down ──
+    addW(`a${i}-d`,[[aX,Y.aDot+7],[aX,Y.xor1+6]],wireG);
+    addW(`b${i}-d`,[[bX,Y.bDot+7],[bX,Y.xor1+20]],wireG);
+
+    // ── Layer 1: XOR1 + AND1 ──
+    const x1=cx-GW-5, a1x=cx+5;
+    addGate(`xor1-${i}`,'XOR',x1,Y.xor1,gateG);
+    addGate(`and1-${i}`,'AND',a1x,Y.and1,gateG);
+
+    addW(`a${i}-xor1`,[[aX,Y.xor1+6],[x1+8,Y.xor1+6]],wireG);
+    addW(`b${i}-xor1`,[[bX,Y.xor1+20],[x1+8,Y.xor1+20]],wireG);
+    addW(`a${i}-and1`,[[aX,Y.xor1+6],[a1x+8,Y.and1+6]],wireG);
+    addW(`b${i}-and1`,[[bX,Y.xor1+20],[a1x+8,Y.and1+20]],wireG);
+
+    // ── XOR1 out (P) ──
+    const pX=cx-14;
+    addW(`xor1-${i}-o`,[[x1+GW-1,Y.xor1+GH/2],[pX,Y.xor1+GH/2],[pX,Y.pY]],wireG);
+
+    // ── AND1 out (G) → OR ──
+    const gX=cx+16;
+    addW(`and1-${i}-o`,[[a1x+GW-1,Y.and1+GH/2],[gX,Y.and1+GH/2],[gX,Y.or+6]],wireG);
+
+    // ── Layer 2: XOR2 + AND2 ──
+    const x2=cx-GW-5, a2x=cx+5;
+    addGate(`xor2-${i}`,'XOR',x2,Y.xor2,gateG);
+    addGate(`and2-${i}`,'AND',a2x,Y.and2,gateG);
+
+    // P → XOR2, AND2
+    addW(`p${i}-xor2`,[[pX,Y.pY],[pX,Y.xor2+6],[x2+8,Y.xor2+6]],wireG);
+    addW(`p${i}-and2`,[[pX,Y.pY],[pX,Y.and2+6],[a2x+8,Y.and2+6]],wireG);
+
+    // Carry-in (from right edge) → XOR2, AND2
+    const ciX=lx+FA_W-20;
+    addW(`ci${i}-x`,[[ciX,Y.xor2+20],[x2+8,Y.xor2+20]],wireG);
+    addW(`ci${i}-a`,[[ciX,Y.and2+20],[a2x+8,Y.and2+20]],wireG);
+    addW(`ci${i}-v`,[[ciX,Y.xor2+20],[ciX,Y.and2+20]],wireG);
+
+    if(i===0){
+      addW('ci-gnd',[[ciX+12,Y.xor2+20],[ciX,Y.xor2+20]],wireG);
+      addW('ci-gnd2',[[ciX+12,Y.and2+20],[ciX,Y.and2+20]],wireG);
+      addTxt(ciX+18,Y.xor2+10,'Cin=0','#2a2a40',6.5,lblG);
+    }
+
+    // ── XOR2 out → Sum ──
+    addW(`s${i}-o`,[[x2+GW-1,Y.xor2+GH/2],[cx-10,Y.xor2+GH/2],[cx-10,Y.sDot]],wireG);
+
+    // ── AND2 out (H) → OR ──
+    const hX=cx+32;
+    addW(`and2-${i}-o`,[[a2x+GW-1,Y.and2+GH/2],[hX,Y.and2+GH/2],[hX,Y.or+20]],wireG);
+
+    // ── OR gate ──
+    const orX=cx-GW/2;
+    addGate(`or-${i}`,'OR',orX,Y.or,gateG);
+    addW(`g${i}-or`,[[gX,Y.or+6],[orX+7,Y.or+6]],wireG);
+    addW(`h${i}-or`,[[hX,Y.or+20],[hX,Y.or+GH+5],[orX+4,Y.or+GH+5],[orX+7,Y.or+20]],wireG);
+
+    // ── OR out → carry ──
+    addW(`co-${i}`,[[orX+GW-1,Y.or+GH/2],[cx+3,Y.or+GH/2],[cx+3,Y.cOut]],wireG);
+
+    // ── Sum output dot (green) ──
+    addDot(`s${i}`,cx-10,Y.sDot,8,gateG,'s');
+    addSig(`vs${i}`,cx-10,Y.sDot+3,sigG);
+    addTxt(cx-10,Y.sLbl,`S${i}`,'#00ff8866',9,lblG);
+
+    // Sig labels
+    addSig(`vp${i}`,pX-8,Y.pY,sigG);
+    addSig(`vg${i}`,gX+9,(Y.and1+GH/2+Y.or)/2,sigG);
+    addSig(`vc${i}`,cx+3,Y.cOut+10,sigG);
+  }
+
+  // ── Carry chain (orange, thicker, in dedicated layer) ──
+  for(let i=0;i<3;i++){
+    const fromX=faCx(i)+3;
+    const toX=faL(i+1)+FA_W-20;
+    addW(`cc-${i}`,[[fromX,Y.cOut],[fromX,Y.cChain],[toX,Y.cChain],[toX,Y.xor2+20]],carryG,{'stroke-width':2.5});
+    addTxt((fromX+toX)/2,Y.cChain-6,`C${i} (mente)`,'#2a2a40',7,lblG);
+  }
+
+  // ── S4 from FA3 carry ──
+  const s4x=faL(3)+3;
+  addW('cc-final',[[faCx(3)+3,Y.cOut],[faCx(3)+3,Y.cChain+8],[s4x,Y.cChain+8],[s4x,Y.sDot]],carryG,{'stroke-width':2.5});
+  addDot('s4',s4x,Y.sDot,8,gateG,'s');
+  addSig('vs4',s4x,Y.sDot+3,sigG);
+  addTxt(s4x,Y.sLbl,'S4','#00ff8866',9,lblG);
+  mk('path',{d:`M${s4x},${Y.arr2-6} L${s4x},${Y.sDot-14}`,stroke:'#222838','stroke-width':1,fill:'none','marker-end':'url(#arr)'},lblG);
+
+  // Result bits HTML
+  const rb=document.getElementById('result-bits');rb.innerHTML='';
+  for(let i=4;i>=0;i--){const d=document.createElement('div');d.className='result-bit';d.id=`rb-${i}`;d.textContent='0';rb.appendChild(d)}
+}
+
+// ══════════════════════════════════════════
+//  COMPUTE
+// ══════════════════════════════════════════
+function compute(a,b){
+  const bits=[];let carry=0;
+  for(let i=0;i<4;i++){
+    const ai=(a>>i)&1,bi=(b>>i)&1;
+    const p=ai^bi,g=ai&bi,s=p^carry,h=p&carry,cout=g|h;
+    bits.push({i,ai,bi,cin:carry,p,g,s,h,cout});
+    carry=cout;
+  }
+  return{bits,carry};
+}
+
+// ══════════════════════════════════════════
+//  PAPER ADDITION
+// ══════════════════════════════════════════
+function resetPaper(){
+  for(let i=0;i<4;i++){
+    ['a','b','s'].forEach(t=>{const e=document.getElementById(`pc-${t}${i}`);if(e){e.textContent='';e.className='paper-cell'}});
+    const c=document.getElementById(`pc-c${i}`);if(c){c.textContent=i===0?'0':'';c.className='paper-cell';if(i===0)c.style.cssText='color:#334;font-size:.7rem'}
+  }
+  // Reset S4 cell
+  const s4=document.getElementById('pc-s4');if(s4){s4.textContent='';s4.className='paper-cell'}
+}
+
+function setPaper(type,idx,val,cls,delay){
+  timers.push(setTimeout(()=>{
+    const e=document.getElementById(`pc-${type}${idx}`);
+    if(!e)return;
+    e.textContent=val;
+    e.className='paper-cell '+cls;
+    e.style.cssText='';
+  },delay));
+}
+
+// ══════════════════════════════════════════
+//  STEP DESCRIPTION
+// ══════════════════════════════════════════
+function setStep(text,delay){
+  timers.push(setTimeout(()=>{document.getElementById('step-desc').innerHTML=text},delay));
+}
+
+// ══════════════════════════════════════════
+//  ANIMATION
+// ══════════════════════════════════════════
+function clearAnim(){
+  timers.forEach(t=>clearTimeout(t));timers=[];
+  Object.values(EW).forEach(w=>{w.setAttribute('stroke','var(--wire-off)');w.setAttribute('stroke-width',w.id.startsWith('w-cc')?2.5:2);w.removeAttribute('filter');w.style.cssText=''});
+  Object.values(EG).forEach(g=>{if(g.tagName==='circle'){g.setAttribute('fill','#111');g.setAttribute('stroke','var(--wire-off)');g.removeAttribute('filter')}else{g.querySelectorAll('path').forEach(p=>p.setAttribute('stroke','var(--gate-off)'));g.querySelectorAll('text').forEach(t=>t.setAttribute('fill','var(--gate-off)'));g.removeAttribute('filter')}});
+  Object.values(ES).forEach(s=>{s.textContent='';s.setAttribute('fill','transparent')});
+  for(let i=0;i<=4;i++){const e=document.getElementById(`rb-${i}`);if(e){e.textContent='0';e.className='result-bit'}}
+  document.getElementById('result-dec').textContent='= ?';
+  document.getElementById('step-desc').innerHTML='&nbsp;';
+  resetPaper();
+}
+
+function setW(id,val,delay,clr){
+  const w=EW[id];if(!w)return;
+  timers.push(setTimeout(()=>{
+    const on=val===1;
+    const c=clr||(on?'var(--green)':'#442222');
+    w.setAttribute('stroke',c);
+    w.setAttribute('stroke-width',on?(w.id.startsWith('w-cc')?3.5:2.6):(w.id.startsWith('w-cc')?2.5:2));
+    if(on){const fm={'var(--green)':'url(#gl-g)','var(--cyan)':'url(#gl-c)','var(--mag)':'url(#gl-m)','var(--orange)':'url(#gl-o)'};w.setAttribute('filter',fm[c]||'url(#gl-g)')}
+    if(on){const len=w.getTotalLength?w.getTotalLength():50;w.style.strokeDasharray=`${len*.25} ${len*.1}`;w.style.strokeDashoffset=len;w.style.transition='none';requestAnimationFrame(()=>{w.style.transition=`stroke-dashoffset ${380/animSpeed}ms linear`;w.style.strokeDashoffset='0'});timers.push(setTimeout(()=>{w.style.strokeDasharray='';w.style.strokeDashoffset='';w.style.transition=''},420/animSpeed))}
+  },delay));
+}
+
+function setG(id,on,delay){
+  const g=EG[id];if(!g)return;
+  timers.push(setTimeout(()=>{
+    if(g.tagName==='circle'){
+      const cls=g.getAttribute('data-cls');
+      if(!on){g.setAttribute('fill','#221010');g.setAttribute('stroke','#442222');g.removeAttribute('filter');return}
+      const m={'a':['var(--cyan)','url(#gl-c)'],'b':['var(--mag)','url(#gl-m)'],'s':['var(--green)','url(#gl-g)']};
+      const[c,f]=m[cls]||['var(--green)','url(#gl-g)'];
+      g.setAttribute('fill',c);g.setAttribute('stroke',c);g.setAttribute('filter',f);
+    }else{
+      const c=on?'var(--green)':'#443344';
+      g.querySelectorAll('path').forEach(p=>p.setAttribute('stroke',c));
+      g.querySelectorAll('text').forEach(t=>t.setAttribute('fill',c));
+      if(on)g.setAttribute('filter','url(#gl-gate)');else g.removeAttribute('filter');
+    }
+  },delay));
+}
+
+function setSig(id,val,delay,clr){
+  const s=ES[id];if(!s)return;
+  timers.push(setTimeout(()=>{s.textContent=val;s.setAttribute('fill',clr||(val?'var(--green)':'#ff444466'))},delay));
+}
+
+function setRes(idx,val,delay){
+  timers.push(setTimeout(()=>{const e=document.getElementById(`rb-${idx}`);if(e){e.textContent=val;e.className=`result-bit ${val?'on':'off'}`}},delay));
+}
+
+function runAnimation(){
+  clearAnim();
+  const r=compute(valA,valB);
+  const dt=300/animSpeed;
+  let t=60;
+
+  // Show all A,B values in paper immediately (dim colors)
+  for(let i=0;i<4;i++){
+    setPaper('a',i,r.bits[i].ai,'on-cyan',0);
+    setPaper('b',i,r.bits[i].bi,'on-mag',0);
+  }
+
+  setStep('Starter addisjon fra høyre (bit 0) &mdash; akkurat som på papir!',t);
+
+  for(let i=0;i<4;i++){
+    const b=r.bits[i];
+    const d=t;
+    const col=i; // paper column index matches bit index (pc-a0=Bit 0, etc.)
+
+    // Step description
+    setStep(`<strong>FA${i}</strong>: Beregner A${i}(${b.ai}) + B${i}(${b.bi}) + Cin(${b.cin}) = ${b.ai+b.bi+b.cin} &rarr; Sum=${b.s}, Carry=${b.cout}`,d);
+
+    // Paper: highlight current A,B
+    setPaper('a',col,b.ai,'on-cyan',d);
+    setPaper('b',col,b.bi,'on-mag',d);
+
+    // 1. Input dots
+    setG(`a${i}`,b.ai,d);
+    setG(`b${i}`,b.bi,d);
+    setSig(`va${i}`,b.ai,d,b.ai?'var(--cyan)':'#ff444444');
+    setSig(`vb${i}`,b.bi,d,b.bi?'var(--mag)':'#ff444444');
+
+    // 2. Wires down
+    setW(`a${i}-d`,b.ai,d+dt*.5,b.ai?'var(--cyan)':undefined);
+    setW(`b${i}-d`,b.bi,d+dt*.5,b.bi?'var(--mag)':undefined);
+
+    // 3. Wires to gates
+    setW(`a${i}-xor1`,b.ai,d+dt,b.ai?'var(--cyan)':undefined);
+    setW(`b${i}-xor1`,b.bi,d+dt,b.bi?'var(--mag)':undefined);
+    setW(`a${i}-and1`,b.ai,d+dt,b.ai?'var(--cyan)':undefined);
+    setW(`b${i}-and1`,b.bi,d+dt,b.bi?'var(--mag)':undefined);
+
+    // 4. Gates compute
+    setG(`xor1-${i}`,true,d+dt*1.7);
+    setG(`and1-${i}`,true,d+dt*1.7);
+
+    // 5. Outputs P,G
+    setW(`xor1-${i}-o`,b.p,d+dt*2.2);
+    setW(`and1-${i}-o`,b.g,d+dt*2.2);
+    setSig(`vp${i}`,b.p,d+dt*2.2);
+    setSig(`vg${i}`,b.g,d+dt*2.2);
+
+    // 6. P → XOR2/AND2
+    setW(`p${i}-xor2`,b.p,d+dt*2.6);
+    setW(`p${i}-and2`,b.p,d+dt*2.6);
+
+    // 7. Carry-in (orange for value=1)
+    const ciClr=b.cin?'var(--orange)':undefined;
+    setW(`ci${i}-x`,b.cin,d+dt*2.6,ciClr);
+    setW(`ci${i}-a`,b.cin,d+dt*2.6,ciClr);
+    setW(`ci${i}-v`,b.cin,d+dt*2.6,ciClr);
+    if(i===0){setW('ci-gnd',0,d+dt*2.6);setW('ci-gnd2',0,d+dt*2.6)}
+
+    // 8. XOR2/AND2
+    setG(`xor2-${i}`,true,d+dt*3.1);
+    setG(`and2-${i}`,true,d+dt*3.1);
+
+    // 9. Sum output
+    setW(`s${i}-o`,b.s,d+dt*3.5);
+    setG(`s${i}`,b.s,d+dt*4);
+    setSig(`vs${i}`,b.s,d+dt*4);
+    setRes(i,b.s,d+dt*4);
+    // Paper: sum
+    setPaper('s',col,b.s,b.s?'on-green':'off',d+dt*4);
+
+    // 10. H→OR, G→OR
+    setW(`and2-${i}-o`,b.h,d+dt*3.5);
+    setW(`g${i}-or`,b.g,d+dt*3.5);
+    setW(`h${i}-or`,b.h,d+dt*3.5);
+
+    // 11. OR gate
+    setG(`or-${i}`,true,d+dt*4);
+
+    // 12. Carry out
+    const coClr=b.cout?'var(--orange)':undefined;
+    setW(`co-${i}`,b.cout,d+dt*4.5,coClr);
+    setSig(`vc${i}`,b.cout,d+dt*4.5,b.cout?'var(--orange)':'#ff444444');
+
+    // Paper: carry for next column (C_i goes to bit position i+1)
+    if(i<3){
+      setPaper('c',i+1,b.cout,b.cout?'on-orange':'off',d+dt*4.5);
+    }
+
+    // 13. Carry chain to next FA (orange)
+    if(i<3){
+      setW(`cc-${i}`,b.cout,d+dt*5,coClr);
+    }
+
+    t+=dt*5.5;
+  }
+
+  // S4 (final carry)
+  const coClr=r.carry?'var(--orange)':undefined;
+  setW('cc-final',r.carry,t,coClr);
+  setG('s4',r.carry,t+dt);
+  setSig('vs4',r.carry,t+dt);
+  setRes(4,r.carry,t+dt);
+  // Paper: show S4 in paper grid
+  setPaper('s',4,r.carry,r.carry?'on-green':'off',t+dt);
+
+  setStep(`Ferdig! <strong>${valA} + ${valB} = ${valA+valB}</strong>`,t+dt*1.5);
+  timers.push(setTimeout(()=>{document.getElementById('result-dec').textContent=`= ${valA+valB}`},t+dt*1.5));
+}
+
+// ══════════════════════════════════════════
+//  CONTROLS
+// ══════════════════════════════════════════
+function changeVal(w,d){
+  if(w==='a')valA=Math.max(0,Math.min(15,valA+d));
+  else valB=Math.max(0,Math.min(15,valB+d));
+  updateDisplay();runAnimation();
+}
+function updateDisplay(){
+  document.getElementById('val-a').textContent=valA;
+  document.getElementById('val-b').textContent=valB;
+  document.getElementById('bin-a').textContent=valA.toString(2).padStart(4,'0');
+  document.getElementById('bin-b').textContent=valB.toString(2).padStart(4,'0');
+}
+function showTab(id){
+  document.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(e=>e.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b=>{if(b.getAttribute('onclick').includes(id))b.classList.add('active')});
+}
+
+// ── Tooltip ──
+const tipEl=document.getElementById('tooltip');
+const tipMap={xor1:'XOR1: P = A XOR B\nDelvis sum (propagate)',and1:'AND1: G = A AND B\nDirekte carry (generate)',xor2:'XOR2: S = P XOR Cin\nEndelig sum-bit',and2:'AND2: H = P AND Cin\nPropagert carry',or:'OR: Cout = G OR H\nTotal carry ut'};
+document.getElementById('gates').addEventListener('mousemove',e=>{
+  let tg=e.target.closest('g[id^="g-"]');
+  if(!tg){tipEl.style.display='none';return}
+  const base=tg.id.replace('g-','').replace(/-\d$/,'');
+  const txt=tipMap[base];
+  if(!txt){tipEl.style.display='none';return}
+  tipEl.style.display='block';tipEl.innerHTML=txt.replace(/\n/g,'<br>');
+  tipEl.style.left=(e.clientX+12)+'px';tipEl.style.top=(e.clientY-10)+'px';
+});
+document.getElementById('gates').addEventListener('mouseleave',()=>tipEl.style.display='none');
+
+// ── Speed ──
+document.getElementById('speed-slider').addEventListener('input',function(){animSpeed=+this.value;document.getElementById('speed-lbl').textContent=animSpeed+'x'});
+
+// ── Init ──
+buildCircuit();updateDisplay();runAnimation();
+</script>
+</body>
+</html>

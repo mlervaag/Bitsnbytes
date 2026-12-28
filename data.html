@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bits &amp; Bytes — Tekst, bilder og lyd</title>
+<link rel="stylesheet" href="felles.css">
+<style>
+.section-title{max-width:1100px;margin:22px auto 6px;padding:0 14px;color:var(--green);font-size:.95rem;letter-spacing:1px}
+.section-title small{display:block;color:var(--mid);font-family:var(--sans);font-size:.74rem;letter-spacing:0;margin-top:3px;font-weight:normal}
+.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;max-width:1100px;margin:0 auto;padding:0 12px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-family:var(--sans);font-size:.72rem;color:var(--mid)}
+input[type=range]{accent-color:var(--green)}
+
+/* Text */
+#txt{width:100%;background:#070712;border:1px solid #223;color:var(--bright);font-family:var(--sans);font-size:1.1rem;padding:8px 10px;border-radius:6px}
+#txt:focus{outline:none;border-color:var(--green-dim)}
+#chars{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:330px;overflow:auto}
+.ch{background:#0a0a18;border:1px solid #1c1c3a;border-radius:6px;padding:5px 7px;text-align:center;min-width:64px}
+.ch .g{font-family:var(--sans);font-size:1.2rem;color:var(--bright);height:1.5em}
+.ch .cp{font-size:.62rem;color:var(--dim)}
+.ch .by{font-size:.66rem;color:var(--cyan);letter-spacing:1px;line-height:1.5}
+.ch.multi{border-color:var(--orange-dim)}
+.ch.multi .by{color:var(--orange)}
+#txt-sum{font-family:var(--sans);font-size:.8rem;color:var(--mid);margin-top:8px}
+#txt-sum b{color:var(--green);font-weight:normal}
+
+/* Color */
+.rgb{display:grid;grid-template-columns:22px 1fr 40px 90px;gap:6px;align-items:center;font-size:.75rem;margin:6px 0}
+.rgb input{width:100%}
+.rgb .bin{letter-spacing:1px;font-size:.7rem}
+#swatch{height:90px;border-radius:8px;border:1px solid #333;transition:background .1s}
+#hex{font-size:1.6rem;text-align:center;margin-top:8px;color:var(--bright)}
+#subpix{display:flex;gap:6px;justify-content:center;margin-top:10px;background:#000;padding:10px;border-radius:8px}
+.sp{width:22px;height:70px;border-radius:4px}
+
+/* Pixels */
+#pix{display:grid;grid-template-columns:repeat(16,1fr);gap:1px;background:#1a1a30;border:1px solid #1a1a30;max-width:384px;aspect-ratio:1;touch-action:none;user-select:none}
+#pix div{background:#000;cursor:crosshair}
+#palette{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.pal{width:24px;height:24px;border-radius:4px;border:2px solid #333;cursor:pointer}
+.pal.sel{border-color:#fff;box-shadow:0 0 6px #fff8}
+#dump{font-size:.66rem;color:var(--cyan);line-height:1.55;background:#070712;border:1px solid #1a1a30;border-radius:6px;padding:8px;max-height:260px;overflow:auto;white-space:pre}
+#pix-size{font-family:var(--sans);font-size:.8rem;color:var(--mid);margin-top:8px;line-height:1.55}
+#pix-size b{color:var(--green);font-weight:normal}
+
+/* Sound */
+#wave{width:100%;height:auto;display:block;background:#070712;border:1px solid #1a1a30;border-radius:6px}
+.srow{display:grid;grid-template-columns:120px 1fr 90px;gap:8px;align-items:center;font-family:var(--sans);font-size:.74rem;color:var(--mid);margin:6px 0}
+.srow b{color:var(--green);font-weight:normal;font-family:var(--mono)}
+#snd-size{font-family:var(--sans);font-size:.8rem;color:var(--mid);margin-top:8px;line-height:1.55}
+#snd-size b{color:var(--green);font-weight:normal}
+</style>
+</head>
+<body>
+
+<header class="bb-header">
+  <a class="brand" href="index.html">BITS &amp; BYTES</a>
+  <h1>Tekst, bilder og lyd</h1>
+  <p class="lead">Datamaskinen i kapittel 7 kunne bare én ting: flytte og regne med tall. Likevel viser den film og spiller musikk. Trikset er at vi <strong style="color:var(--green)">blir enige</strong> om hva tallene betyr.</p>
+</header>
+<nav id="chapter-nav"></nav>
+
+<h2 class="section-title">Tekst<small>Hver bokstav har et nummer. Skriv noe, og se hvilke bytes som lagres.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <input id="txt" type="text" value="Hei på deg!" aria-label="Tekst" maxlength="60">
+    <div id="chars"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Slik virker det</div>
+    <p class="note">Tidlig ble datafolk enige om en tabell, <strong>ASCII</strong>, der <code style="color:var(--green)">A</code> er 65, <code style="color:var(--green)">B</code> er 66, og mellomrom er 32. Det holdt for engelsk, men ikke for æ, ø og å, kinesisk eller emoji.</p>
+    <p class="note" style="margin-top:8px">I dag brukes <strong>Unicode</strong>, som har plass til over en million tegn. De lagres med <strong>UTF-8</strong>: vanlige bokstaver tar 1 byte, <span style="color:var(--orange)">æ, ø og å tar 2</span>, og emoji tar 4. Prøv å skrive en emoji!</p>
+    <div id="txt-sum"></div>
+  </div>
+</div>
+
+<h2 class="section-title">Farger<small>Hver prikk på skjermen er tre små lys: rødt, grønt og blått. Én byte for hver.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <div class="rgb"><span style="color:#ff5566">R</span><input type="range" id="r" min="0" max="255" value="255" aria-label="Rød"><span id="rv"></span><span class="bin" id="rb" style="color:#ff5566"></span></div>
+    <div class="rgb"><span style="color:#00ff88">G</span><input type="range" id="g" min="0" max="255" value="102" aria-label="Grønn"><span id="gv"></span><span class="bin" id="gb" style="color:#00ff88"></span></div>
+    <div class="rgb"><span style="color:#55aaff">B</span><input type="range" id="b" min="0" max="255" value="0" aria-label="Blå"><span id="bv"></span><span class="bin" id="bb" style="color:#55aaff"></span></div>
+    <div class="ctrl" id="presets"></div>
+  </div>
+  <div class="panel">
+    <div id="swatch"></div>
+    <div id="hex"></div>
+    <div id="subpix" aria-label="Underpiksler"><div class="sp" id="sp-r"></div><div class="sp" id="sp-g"></div><div class="sp" id="sp-b"></div></div>
+    <p class="note" style="margin-top:8px">Se på en skjerm med forstørrelsesglass, og du ser nettopp slike stolper. Øyet blander dem. 3 bytes gir 256 × 256 × 256 = <strong>16 777 216</strong> farger.</p>
+  </div>
+</div>
+
+<h2 class="section-title">Bilder<small>Et bilde er et rutenett av fargeprikker, piksler. Tegn noe, og se tallene.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <div id="pix" aria-label="Tegneflate 16 ganger 16"></div>
+    <div id="palette"></div>
+    <div class="ctrl">
+      <button class="btn on" id="m-bw">Svart-hvitt (1 bit)</button>
+      <button class="btn" id="m-col">Farger (24 bit)</button>
+      <button class="btn" id="p-clear">Tøm</button>
+      <button class="btn" id="p-demo">Eksempel</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Slik lagres det <span id="dump-title"></span></div>
+    <div id="dump"></div>
+    <div id="pix-size"></div>
+  </div>
+</div>
+
+<h2 class="section-title">Lyd<small>Lyd er trykkbølger i lufta. For å lagre dem måler datamaskinen bølgen mange ganger i sekundet og skriver ned et tall hver gang.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <svg id="wave" viewBox="0 0 600 240" aria-label="Lydbølge og målinger"></svg>
+    <div class="ctrl"><button class="btn primary" id="play">▶ Spill av (digital)</button><button class="btn" id="play-orig">▶ Spill av (original)</button><span id="snd-note"></span></div>
+  </div>
+  <div class="panel">
+    <div class="srow"><span>Tone</span><input type="range" id="freq" min="0" max="100" value="40" aria-label="Tone"><b id="freq-v"></b></div>
+    <div class="srow"><span>Målinger per sekund</span><input type="range" id="rate" min="0" max="6" value="3" aria-label="Målinger per sekund"><b id="rate-v"></b></div>
+    <div class="srow"><span>Bits per måling</span><input type="range" id="depth" min="1" max="16" value="3" aria-label="Bits per måling"><b id="depth-v"></b></div>
+    <div id="snd-size"></div>
+  </div>
+</div>
+
+<div class="explanation">
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="t-enig">Alt er avtaler</button>
+    <button class="tab-btn" data-tab="t-komp">Komprimering</button>
+    <button class="tab-btn" data-tab="t-nyq">Hvor ofte må man måle?</button>
+    <button class="tab-btn" data-tab="t-hele">Hele veien</button>
+  </div>
+  <div id="t-enig" class="tab-content active">
+    <h2>Alt er avtaler</h2>
+    <p>Byten <code>01000001</code> er bare 65. Om det betyr bokstaven A, en ganske mørk rødfarge, en måling av lyd eller instruksjonen <code>STA 1</code> i kapittel 7, bestemmes av programmet som leser den.</p>
+    <p>Det er derfor filer har endelser som <code>.txt</code>, <code>.png</code> og <code>.mp3</code>, og det er derfor en fil åpnet i feil program ser ut som rot.</p>
+  </div>
+  <div id="t-komp" class="tab-content">
+    <h2>Komprimering</h2>
+    <p>Et bilde fra en mobil har rundt 12 millioner piksler. Med 3 bytes per piksel blir det 36 MB. Likevel er filen ofte bare 2–4 MB. Hvordan?</p>
+    <ul>
+      <li><strong>Gjentakelser:</strong> i stedet for «hvit, hvit, hvit …» 200 ganger kan man skrive «200 × hvit». Det er tapsfri komprimering, som i PNG og ZIP.</li>
+      <li><strong>Det øyet ikke ser:</strong> JPEG kaster fine detaljer og fargeforskjeller øyet knapt legger merke til. MP3 gjør det samme med lyd øret ikke hører.</li>
+    </ul>
+    <p>Prøv tegnet i svart-hvitt: et tomt bilde og et fullt bilde komprimeres mye bedre enn et rotete et.</p>
+  </div>
+  <div id="t-nyq" class="tab-content">
+    <h2>Hvor ofte må man måle?</h2>
+    <p>For å fange en tone må du måle minst <strong>to ganger</strong> for hver svingning. Det kalles Nyquist-regelen. Øret hører opp til rundt 20 000 svingninger i sekundet, så musikk trenger over 40 000 målinger i sekundet.</p>
+    <p>En CD bruker 44 100 målinger i sekundet med 16 bits hver, i to kanaler. Det blir 1 411 200 bits, eller rundt 176 kB, for hvert sekund musikk.</p>
+    <p>Telefoner har lenge brukt bare 8 000 målinger i sekundet. Derfor høres stemmer i telefonen litt «tynne» ut. Prøv det i lydpanelet!</p>
+  </div>
+  <div id="t-hele" class="tab-content">
+    <h2>Hele veien</h2>
+    <p>Når du ser en video, skjer alt du har sett i disse kapitlene, milliarder av ganger i sekundet:</p>
+    <ol>
+      <li>Strøm går gjennom <a href="strom.html">brytere</a>,</li>
+      <li>som er <a href="transistor.html">transistorer</a>,</li>
+      <li>koblet til <a href="gater.html">gater</a>,</li>
+      <li>som regner med <a href="binar.html">binære tall</a>,</li>
+      <li>gjennom <a href="adderen.html">addere</a>,</li>
+      <li>og husker dem i <a href="minne.html">registre og RAM</a>,</li>
+      <li>styrt av et <a href="datamaskin.html">program</a>,</li>
+      <li>som tolker tallene som piksler og lyd.</li>
+    </ol>
+    <p>Ingen del av det er magi. Det er bare veldig, veldig mange små, enkle ting.</p>
+  </div>
+</div>
+
+<div id="chapter-foot"></div>
+
+<script src="felles.js"></script>
+<script>
+(function(){
+'use strict';
+Felles.init('data');
+const $=id=>document.getElementById(id);
+const {mk}=Felles;
+const bin=(v,n)=>v.toString(2).padStart(n,'0');
+
+// ══════════ Text ══════════
+function drawText(){
+  const s=$('txt').value,enc=new TextEncoder(),box=$('chars');box.innerHTML='';
+  let bytes=0,chars=0;
+  for(const ch of s){
+    chars++;
+    const b=enc.encode(ch);bytes+=b.length;
+    const d=document.createElement('div');d.className='ch'+(b.length>1?' multi':'');
+    const cp=ch.codePointAt(0);
+    d.innerHTML=`<div class="g">${ch===' '?'␣':ch.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</div><div class="cp">nr. ${cp}</div>${[...b].map(x=>`<div class="by">${bin(x,8)}</div>`).join('')}`;
+    d.dataset.tip=`«${ch}» er tegn nummer ${cp} i Unicode${cp<128?' (og i ASCII)':''}. Lagret som ${b.length} byte${b.length>1?'s':''}: ${[...b].map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join(' ')} i heks.`;
+    box.appendChild(d);
+  }
+  $('txt-sum').innerHTML=`<b>${chars}</b> tegn = <b>${bytes}</b> bytes = <b>${bytes*8}</b> bits.${bytes>chars?` Noen tegn trengte mer enn én byte.`:''}`;
+}
+$('txt').addEventListener('input',drawText);drawText();
+
+// ══════════ Color ══════════
+const PRE=[['Oransje',255,102,0],['Hvit',255,255,255],['Svart',0,0,0],['Gul',255,255,0],['Lilla',128,0,255],['Grønn',0,255,136]];
+PRE.forEach(([n,r,g,b])=>{const x=document.createElement('button');x.className='btn';x.textContent=n;x.onclick=()=>{$('r').value=r;$('g').value=g;$('b').value=b;drawColor()};$('presets').appendChild(x)});
+function drawColor(){
+  const r=+$('r').value,g=+$('g').value,b=+$('b').value;
+  $('rv').textContent=r;$('gv').textContent=g;$('bv').textContent=b;
+  $('rb').textContent=bin(r,8);$('gb').textContent=bin(g,8);$('bb').textContent=bin(b,8);
+  const hex='#'+[r,g,b].map(x=>x.toString(16).toUpperCase().padStart(2,'0')).join('');
+  $('swatch').style.background=hex;$('hex').textContent=hex;
+  $('sp-r').style.background=`rgb(${r},0,0)`;$('sp-g').style.background=`rgb(0,${g},0)`;$('sp-b').style.background=`rgb(0,0,${b})`;
+  ['r','g','b'].forEach((k,i)=>{const v=[r,g,b][i];$('sp-'+k).style.boxShadow=v>40?`0 0 ${v/16}px ${['#f00','#0f0','#00f'][i]}`:'none'});
+}
+['r','g','b'].forEach(k=>$(k).addEventListener('input',drawColor));drawColor();
+
+// ══════════ Pixels ══════════
+const N=16;
+const COLS=['#000000','#ffffff','#ff3344','#ffaa33','#ffe066','#00ff88','#00ccff','#5566ff','#ff66cc','#8a5a2b'];
+let pix=new Array(N*N).fill(0),mode='bw',cur=1,drawing=false;
+const grid=$('pix');
+for(let i=0;i<N*N;i++){const d=document.createElement('div');d.dataset.i=i;grid.appendChild(d)}
+function paint(e){const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.parentNode===grid){const i=+t.dataset.i;const c=mode==='bw'?(cur===0?0:1):cur;if(pix[i]!==c){pix[i]=c;drawPix()}}}
+grid.addEventListener('pointerdown',e=>{drawing=true;grid.setPointerCapture(e.pointerId);paint(e)});
+grid.addEventListener('pointermove',e=>{if(drawing)paint(e)});
+grid.addEventListener('pointerup',()=>drawing=false);
+grid.addEventListener('pointercancel',()=>drawing=false);
+function drawPalette(){
+  const p=$('palette');p.innerHTML='';
+  (mode==='bw'?[0,1]:COLS.map((_,i)=>i)).forEach(i=>{const d=document.createElement('button');d.className='pal'+(i===cur?' sel':'');d.style.background=COLS[i];d.setAttribute('aria-label','Farge '+COLS[i]);d.onclick=()=>{cur=i;drawPalette()};p.appendChild(d)});
+}
+function drawPix(){
+  [...grid.children].forEach((d,i)=>d.style.background=COLS[mode==='bw'?(pix[i]?1:0):pix[i]]);
+  let out='';
+  if(mode==='bw'){
+    for(let y=0;y<N;y++){let row='';for(let x=0;x<N;x++)row+=pix[y*N+x]?'1':'0';const b1=parseInt(row.slice(0,8),2),b2=parseInt(row.slice(8),2);out+=`${row.slice(0,8)} ${row.slice(8)}   ${b1.toString(16).toUpperCase().padStart(2,'0')} ${b2.toString(16).toUpperCase().padStart(2,'0')}\n`}
+    $('dump-title').textContent='1 bit per piksel';
+  }else{
+    for(let y=0;y<N;y++){out+=[...Array(N)].map((_,x)=>COLS[pix[y*N+x]].slice(1).toUpperCase()).join(' ')+'\n'}
+    $('dump-title').textContent='3 bytes per piksel (heks)';
+  }
+  $('dump').textContent=out;
+  const raw=mode==='bw'?N*N/8:N*N*3;
+  // simple run-length estimate: count runs
+  let runs=1;for(let i=1;i<N*N;i++)if(pix[i]!==pix[i-1])runs++;
+  const rle=runs*(mode==='bw'?1:4);
+  $('pix-size').innerHTML=`${N} × ${N} = 256 piksler × ${mode==='bw'?'1 bit':'24 bits'} = <b>${raw} bytes</b>.<br>Med enkel komprimering («så mange av samme farge») blir det omtrent <b>${Math.min(rle,raw)} bytes</b>, fordi bildet har ${runs} ${runs===1?'sammenhengende strekning':'sammenhengende strekninger'} av samme farge.<br>Et mobilbilde på 12 megapiksler ville tatt <b>36 MB</b> uten komprimering.`;
+}
+const DEMO=['0000000000000000','0000011111100000','0001100000011000','0010000000000100','0100110000110010','0100110000110010','1000000000000001','1000000000000001','1001000000001001','1000100000010001','0100011111100010','0100000000000010','0010000000000100','0001100000011000','0000011111100000','0000000000000000'];
+$('p-demo').onclick=()=>{pix=[];DEMO.forEach(r=>[...r].forEach(c=>pix.push(c==='1'?(mode==='bw'?1:4):0)));drawPix()};
+$('p-clear').onclick=()=>{pix=new Array(N*N).fill(0);drawPix()};
+function setMode(m){mode=m;$('m-bw').classList.toggle('on',m==='bw');$('m-col').classList.toggle('on',m==='col');cur=1;if(m==='bw')pix=pix.map(v=>v?1:0);drawPalette();drawPix()}
+$('m-bw').onclick=()=>setMode('bw');$('m-col').onclick=()=>setMode('col');
+setMode('bw');$('p-demo').click();
+
+// ══════════ Sound ══════════
+const RATES=[[500,'500'],[1000,'1 000'],[2000,'2 000'],[4000,'4 000'],[8000,'8 000'],[22050,'22 050'],[44100,'44 100']];
+let ctx=null;
+function freq(){return Math.round(110*Math.pow(2,(+$('freq').value/100)*4))} // 110..1760 Hz
+function rate(){return RATES[+$('rate').value][0]}
+function depth(){return +$('depth').value}
+function quant(v,bits){const L=Math.pow(2,bits)-1;return Math.round((v+1)/2*L)/L*2-1}
+function drawWave(){
+  const f=freq(),sr=rate(),bits=depth(),svg=$('wave');svg.innerHTML='';
+  $('freq-v').textContent=f+' Hz';$('rate-v').textContent=RATES[+$('rate').value][1];$('depth-v').textContent=bits+(bits===1?' bit':' bits');
+  // Show 2 periods
+  const T=2/f,W=600,H=240,mid=120,amp=95;
+  const X=t=>t/T*W,Y=v=>mid-v*amp;
+  // quant levels (only if few)
+  const L=Math.pow(2,bits);
+  if(L<=32)for(let i=0;i<L;i++){const v=i/(L-1)*2-1;mk('line',{x1:0,y1:Y(v),x2:W,y2:Y(v),stroke:'#15152a'},svg)}
+  mk('line',{x1:0,y1:mid,x2:W,y2:mid,stroke:'#22223a'},svg);
+  // original
+  let d='';for(let i=0;i<=300;i++){const t=i/300*T;d+=(i?'L':'M')+X(t).toFixed(1)+','+Y(Math.sin(2*Math.PI*f*t)).toFixed(1)}
+  mk('path',{d,fill:'none',stroke:'var(--cyan)','stroke-width':2,opacity:.6},svg);
+  // samples
+  const n=Math.floor(T*sr);
+  if(n<=400){
+    let s='';
+    for(let k=0;k<=n;k++){const t=k/sr,v=quant(Math.sin(2*Math.PI*f*t),bits),x=X(t),x2=Math.min(W,X((k+1)/sr));s+=(k?'L':'M')+x.toFixed(1)+','+Y(v).toFixed(1)+'L'+x2.toFixed(1)+','+Y(v).toFixed(1);if(n<=60)mk('circle',{cx:x,cy:Y(v),r:3,fill:'var(--yellow)'},svg)}
+    mk('path',{d:s,fill:'none',stroke:'var(--yellow)','stroke-width':2},svg);
+  }
+  mk('text',{x:8,y:16,'font-size':11,fill:'var(--cyan)',text:'original lydbølge'},svg);
+  mk('text',{x:8,y:232,'font-size':11,fill:'var(--yellow)',text:`det datamaskinen lagrer: ${n} målinger på ${(T*1000).toFixed(1).replace('.',',')} ms`},svg);
+  const perS=sr*bits;
+  const nyq=sr/2<f;
+  $('snd-size').innerHTML=`${RATES[+$('rate').value][1]} målinger × ${bits} bits = <b>${perS.toLocaleString('nb-NO')} bits</b> per sekund (${(perS/8/1000).toLocaleString('nb-NO',{maximumFractionDigits:1})} kB).`+
+    (nyq?`<br><span style="color:var(--orange)">For få målinger! Tonen svinger ${f} ganger i sekundet, men vi måler bare ${sr}. Den lagrede lyden blir en helt annen tone.</span>`:'')+
+    (bits<=4?`<br>Med bare ${L} mulige verdier blir bølgen trappete, og det høres som skurring.`:'')+
+    (sr===44100&&bits===16?'<br><b>Dette er CD-kvalitet.</b>':'');
+}
+function play(digital){
+  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){$('snd-note').textContent='Nettleseren kan ikke spille lyd.';return}
+  const f=freq(),sr=rate(),bits=depth(),dur=1.2,R=ctx.sampleRate,buf=ctx.createBuffer(1,Math.floor(R*dur),R),ch=buf.getChannelData(0);
+  for(let i=0;i<ch.length;i++){
+    const t=i/R;let v;
+    if(digital){const tk=Math.floor(t*sr)/sr;v=quant(Math.sin(2*Math.PI*f*tk),bits)}else v=Math.sin(2*Math.PI*f*t);
+    const env=Math.min(1,t*30,(dur-t)*30);ch[i]=v*0.18*env;
+  }
+  const s=ctx.createBufferSource();s.buffer=buf;s.connect(ctx.destination);s.start();
+}
+$('play').onclick=()=>play(true);$('play-orig').onclick=()=>play(false);
+['freq','rate','depth'].forEach(k=>$(k).addEventListener('input',drawWave));drawWave();
+})();
+</script>
+</body>
+</html>

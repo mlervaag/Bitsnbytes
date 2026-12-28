@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bits &amp; Bytes — Logiske gater</title>
+<link rel="stylesheet" href="felles.css">
+<style>
+.section-title{max-width:1100px;margin:22px auto 6px;padding:0 14px;color:var(--green);font-size:.95rem;letter-spacing:1px}
+.section-title small{display:block;color:var(--mid);font-family:var(--sans);font-size:.74rem;letter-spacing:0;margin-top:3px;font-weight:normal}
+.pick{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;max-width:1100px;margin:0 auto;padding:0 12px}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.gate-body{fill:var(--surface);stroke:var(--mid);stroke-width:2.2;transition:stroke .2s}
+.gate-body.hi{stroke:var(--green)}
+.bubble{fill:var(--surface);stroke:var(--mid);stroke-width:2}
+.gate-txt{font-size:11px;fill:var(--dim);text-anchor:middle;font-weight:bold}
+.in-hit{cursor:pointer}
+.in-hit:focus{outline:none}
+.in-hit:hover rect,.in-hit:focus-visible rect{stroke:#fff}
+.val{font-size:12px;font-weight:bold}
+#lab-truth td.q1,#nand-truth td.q1{color:var(--green);font-weight:bold}
+#count{font-family:var(--sans);font-size:.72rem;color:var(--mid);margin-top:8px}
+#count b{color:var(--green);font-weight:normal}
+#guess-btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+#guess-fb{font-family:var(--sans);font-size:.78rem;min-height:1.4em;margin-top:8px}
+#guess-fb.ok{color:var(--green)}#guess-fb.no{color:var(--orange)}
+#score{font-family:var(--sans);font-size:.7rem;color:var(--dim)}
+#score b{color:var(--green);font-weight:normal}
+</style>
+</head>
+<body>
+
+<header class="bb-header">
+  <a class="brand" href="index.html">BITS &amp; BYTES</a>
+  <h1>Logiske gater</h1>
+  <p class="lead">En gate er noen få transistorer pakket sammen til én liten regel: «gi 1 hvis …». Med bare noen få slike regler kan man bygge alt en datamaskin gjør.</p>
+</header>
+<nav id="chapter-nav"></nav>
+
+<h2 class="section-title">Gate-laben<small>Velg en gate og prøv alle kombinasjonene.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <div class="pick" id="lab-pick"></div>
+    <svg id="lab" viewBox="0 0 520 220" aria-label="Logisk gate"></svg>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel"><div class="panel-title">Sannhetstabell <span id="lab-name"></span></div><table class="tt" id="lab-truth" style="width:100%"></table></div>
+    <div class="panel"><div class="panel-title">Regelen</div><p class="note" id="lab-text"></p></div>
+  </div>
+</div>
+
+<h2 class="section-title">Bygg alt av NAND<small>NAND er «universell»: alle andre gater kan lages av den alene. Se hvordan, og følg verdiene gjennom kretsen.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <div class="pick" id="nand-pick"></div>
+    <svg id="nand" viewBox="0 0 600 260" aria-label="Krets av NAND-gater"></svg>
+    <div id="count"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel"><div class="panel-title">Resultat <span id="nand-name"></span></div><table class="tt" id="nand-truth" style="width:100%"></table></div>
+    <div class="panel"><div class="panel-title">Hvordan virker den?</div><p class="note" id="nand-text"></p></div>
+  </div>
+</div>
+
+<h2 class="section-title">Gjett gaten<small>Det er en gate inne i boksen. Prøv inngangene som en forsker, og gjett hvilken det er.</small></h2>
+<div class="layout">
+  <div class="panel">
+    <svg id="mystery" viewBox="0 0 520 200" aria-label="Ukjent gate"></svg>
+    <div id="guess-btns"></div>
+    <div id="guess-fb"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Notatboka di <span id="score"></span></div>
+    <table class="tt" id="m-truth" style="width:100%"></table>
+    <p class="note" style="margin-top:6px">Tabellen fylles ut etter hvert som du prøver. Hvor få forsøk trenger du?</p>
+    <button class="btn" id="m-new" style="margin-top:8px">Ny boks</button>
+  </div>
+</div>
+
+<div class="explanation">
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="t-gater">Gatene</button>
+    <button class="tab-btn" data-tab="t-boole">Regning med sant og usant</button>
+    <button class="tab-btn" data-tab="t-nand">Hvorfor er NAND universell?</button>
+    <button class="tab-btn" data-tab="t-real">I virkeligheten</button>
+  </div>
+  <div id="t-gater" class="tab-content active">
+    <h2>Gatene</h2>
+    <table class="tt">
+      <tr><th>Gate</th><th>Gir 1 når …</th><th>Fra kapittel 1–2</th></tr>
+      <tr><td>IKKE (NOT)</td><td>inngangen er 0</td><td>én transistor og en motstand</td></tr>
+      <tr><td>OG (AND)</td><td>begge er 1</td><td>brytere etter hverandre</td></tr>
+      <tr><td>ELLER (OR)</td><td>minst én er 1</td><td>brytere ved siden av hverandre</td></tr>
+      <tr><td>XOR</td><td>de er forskjellige</td><td>trappebryteren</td></tr>
+      <tr><td>NAND</td><td>ikke begge er 1</td><td>to transistorer etter hverandre</td></tr>
+      <tr><td>NOR</td><td>ingen er 1</td><td>to transistorer ved siden av hverandre</td></tr>
+      <tr><td>XNOR</td><td>de er like</td><td>XOR + IKKE</td></tr>
+    </table>
+    <p>Den lille ringen på tegningen betyr «snu svaret». NAND er OG med ring, NOR er ELLER med ring.</p>
+  </div>
+  <div id="t-boole" class="tab-content">
+    <h2>Regning med sant og usant</h2>
+    <p>George Boole skrev logikk som algebra. Med 1 for sant og 0 for usant kan du regne med gatene som med tall:</p>
+    <ul>
+      <li><code>A OG 1 = A</code>, &nbsp;<code>A OG 0 = 0</code></li>
+      <li><code>A ELLER 0 = A</code>, &nbsp;<code>A ELLER 1 = 1</code></li>
+      <li><code>IKKE (IKKE A) = A</code></li>
+    </ul>
+    <h3>De Morgans lover</h3>
+    <p><code>IKKE (A OG B) = (IKKE A) ELLER (IKKE B)</code></p>
+    <p><code>IKKE (A ELLER B) = (IKKE A) OG (IKKE B)</code></p>
+    <p>På norsk: «ikke både regn og vind» er det samme som «enten ikke regn, eller ikke vind». Det er nettopp denne regelen ELLER-kretsen av NAND bygger på.</p>
+  </div>
+  <div id="t-nand" class="tab-content">
+    <h2>Hvorfor er NAND universell?</h2>
+    <ol>
+      <li>Kobler du begge inngangene til samme signal, blir NAND til <strong>IKKE</strong>: IKKE (A OG A) = IKKE A.</li>
+      <li>Snur du en NAND med en IKKE, får du <strong>OG</strong>.</li>
+      <li>Snur du inngangene først, gir De Morgan deg <strong>ELLER</strong>.</li>
+      <li>Med IKKE, OG og ELLER kan du skrive enhver sannhetstabell. Altså kan NAND bygge alt.</li>
+    </ol>
+    <p>NOR har den samme egenskapen. Datamaskinen som styrte Apollo-romferdene til månen var bygget av bare NOR-gater, rundt 5 600 av dem.</p>
+  </div>
+  <div id="t-real" class="tab-content">
+    <h2>I virkeligheten</h2>
+    <p>I kapittel 2 lagde vi NAND av to transistorer og en motstand. Ekte brikker bruker <strong>CMOS</strong>: fire transistorer per NAND, to som trekker opp og to som trekker ned. Da går det nesten ingen strøm når gaten står i ro, og brikken holder seg kjølig.</p>
+    <p>Når ingeniører designer en prosessor, tegner de ikke gatene for hånd. De skriver hva kretsen skal gjøre i et eget språk, og et program finner ut hvilke gater som trengs og hvor de skal ligge. Resultatet kan være hundrevis av millioner gater.</p>
+  </div>
+</div>
+
+<div id="chapter-foot"></div>
+
+<script src="felles.js"></script>
+<script>
+(function(){
+'use strict';
+Felles.init('gater');
+const $=id=>document.getElementById(id);
+const {mk,path}=Felles;
+
+const GATES={
+  IKKE:{n:1,f:(a)=>a?0:1,txt:'Snur inngangen: 0 blir 1 og 1 blir 0.'},
+  OG:{n:2,f:(a,b)=>a&b,txt:'Gir 1 bare når <strong>begge</strong> inngangene er 1.'},
+  ELLER:{n:2,f:(a,b)=>a|b,txt:'Gir 1 når <strong>minst én</strong> av inngangene er 1.'},
+  XOR:{n:2,f:(a,b)=>a^b,txt:'Gir 1 når inngangene er <strong>forskjellige</strong>. «Enten eller, men ikke begge.»'},
+  NAND:{n:2,f:(a,b)=>(a&b)?0:1,txt:'OG, men snudd. Gir 0 bare når begge er 1.'},
+  NOR:{n:2,f:(a,b)=>(a|b)?0:1,txt:'ELLER, men snudd. Gir 1 bare når ingen er 1.'},
+  XNOR:{n:2,f:(a,b)=>(a^b)?0:1,txt:'XOR, men snudd. Gir 1 når inngangene er <strong>like</strong>. Den brukes til å sjekke om to bits er lik hverandre.'},
+};
+
+const drawGate=Felles.drawGate;
+function wire(g,pts,v){mk('path',{d:path(pts),class:'wire'+(v?' live':'')},g)}
+function input(g,id,x,y,val,onflip,label){
+  const h=mk('g',{class:'in-hit',tabindex:0,role:'switch','aria-checked':!!val,'aria-label':(label||'Inngang')+' '+id},g);
+  mk('rect',{x:x-24,y:y-15,width:48,height:30,rx:6,fill:val?'#00ff8822':'#0a0a18',stroke:val?'var(--green)':'var(--mid)','stroke-width':1.5},h);
+  mk('text',{x,y:y+5,'text-anchor':'middle','font-size':14,'font-weight':'bold',fill:val?'var(--green)':'var(--mid)',text:`${id}=${val}`},h);
+  h.addEventListener('click',onflip);h.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();onflip()}});
+}
+function led(g,x,y,v,label){
+  mk('circle',{cx:x,cy:y,r:13,fill:v?'var(--green)':'#1a0b0b',stroke:v?'var(--green)':'#3a1a1a','stroke-width':2,style:v?'filter:drop-shadow(0 0 6px var(--green))':''},g);
+  mk('text',{x:x,y:y+32,'text-anchor':'middle','font-size':13,fill:v?'var(--green)':'var(--dim)',text:label!==undefined?label:`Ut=${v}`},g);
+}
+function truth(el,ins,f,cur,labelOut){
+  const rows=[];
+  for(let v=0;v<(1<<ins.length);v++){
+    const vals=ins.map((_,i)=>(v>>(ins.length-1-i))&1);
+    const o=f(...vals);
+    const hl=vals.every((x,i)=>x===cur[i]);
+    rows.push(`<tr class="${hl?'hl':''}">${vals.map(x=>`<td class="${x?'on':''}">${x}</td>`).join('')}<td class="${o?'q1':''}">${o}</td></tr>`);
+  }
+  el.innerHTML=`<tr>${ins.map(k=>`<th>${k}</th>`).join('')}<th>${labelOut||'Ut'}</th></tr>`+rows.join('');
+}
+function focusSame(sel){const n=document.querySelector(sel);if(n)n.focus()}
+
+// ══════════ Gate lab ══════════
+let lab='OG',labIn=[0,0];
+function drawLab(){
+  const G=GATES[lab],svg=$('lab');svg.innerHTML='';
+  const a=labIn[0],b=labIn[1],q=G.n===1?G.f(a):G.f(a,b);
+  const pins=drawGate(svg,lab,210,110,q,{w:100,h:80});
+  if(G.n===1){
+    wire(svg,[[96,110],pins.ins[0]],a);
+    input(svg,'A',70,110,a,()=>{labIn[0]^=1;drawLab();focusSame('[aria-label="Inngang A"]')});
+  }else{
+    wire(svg,[[96,70],[150,70],[150,pins.ins[0][1]],pins.ins[0]],a);
+    wire(svg,[[96,150],[150,150],[150,pins.ins[1][1]],pins.ins[1]],b);
+    input(svg,'A',70,70,a,()=>{labIn[0]^=1;drawLab();focusSame('[aria-label="Inngang A"]')});
+    input(svg,'B',70,150,b,()=>{labIn[1]^=1;drawLab();focusSame('[aria-label="Inngang B"]')});
+  }
+  wire(svg,[pins.out,[420,110]],q);
+  led(svg,440,110,q);
+  truth($('lab-truth'),G.n===1?['A']:['A','B'],G.f,G.n===1?[a]:[a,b]);
+  $('lab-name').textContent=lab;$('lab-text').innerHTML=G.txt;
+  document.querySelectorAll('#lab-pick .btn').forEach(x=>x.classList.toggle('on',x.dataset.g===lab));
+}
+Object.keys(GATES).forEach(k=>{const b=document.createElement('button');b.className='btn';b.textContent=k;b.dataset.g=k;b.onclick=()=>{lab=k;drawLab()};$('lab-pick').appendChild(b)});
+drawLab();
+
+// ══════════ NAND builder ══════════
+// Each circuit: inputs with positions, gates [id, in1, in2, x, y], output gate id, the target function.
+const NC={
+  IKKE:{target:'IKKE',inputs:{A:[40,130]},gates:[['N1','A','A',250,130]],out:'N1',
+    text:'Begge inngangene på NAND-en får samme signal. NAND av to like ting er det samme som å snu: IKKE A.'},
+  OG:{target:'OG',inputs:{A:[40,80],B:[40,180]},gates:[['N1','A','B',190,130],['N2','N1','N1',360,130]],out:'N2',
+    text:'Den første NAND-en gir «ikke OG». Den andre er koblet som IKKE og snur svaret tilbake. To gale blir rett.'},
+  ELLER:{target:'ELLER',inputs:{A:[40,80],B:[40,180]},gates:[['N1','A','A',190,80],['N2','B','B',190,180],['N3','N1','N2',360,130]],out:'N3',
+    text:'Først snus begge inngangene. Så gir NAND av to snudde signaler ELLER, etter De Morgans lov: IKKE (IKKE A OG IKKE B) = A ELLER B.'},
+  XOR:{target:'XOR',inputs:{A:[40,80],B:[40,180]},gates:[['N1','A','B',160,130],['N2','A','N1',300,80],['N3','N1','B',300,180],['N4','N2','N3',440,130]],out:'N4',
+    text:'Den klassiske løsningen med fire NAND. N1 er 0 bare når begge er 1. N2 og N3 sjekker hver sin inngang mot N1, og N4 samler svaret. Det er denne kretsen adderen i kapittel 5 bruker for å finne sum-biten.'},
+};
+let nsel='XOR',nIn={A:0,B:0};
+function evalNC(c,vals){
+  const v=Object.assign({},vals);
+  c.gates.forEach(([id,x,y])=>{v[id]=(v[x]&v[y])?0:1});
+  return v;
+}
+function drawNand(){
+  const c=NC[nsel],svg=$('nand');svg.innerHTML='';
+  const v=evalNC(c,nIn);
+  const wg=mk('g',{},svg),gg=mk('g',{},svg);
+  const outPos={};
+  Object.entries(c.inputs).forEach(([k,p])=>outPos[k]=[p[0]+24,p[1]]);
+  const pins={};
+  c.gates.forEach(([id,,,x,y])=>{pins[id]=drawGate(gg,'NAND',x,y,v[id],{w:62,h:46,nolabel:true});outPos[id]=pins[id].out;
+    mk('text',{x:x+22,y:y+4,'text-anchor':'middle','font-size':10,fill:'var(--dim)',text:id},gg);
+    mk('text',{class:'val',x:x+70,y:y-8,fill:v[id]?'var(--green)':'#a55',text:v[id]},gg)});
+  c.gates.forEach(([id,i1,i2,x],gi)=>{
+    [i1,i2].forEach((src,k)=>{
+      const s=outPos[src],d=pins[id].ins[k];
+      const mx=x-14-k*8-(gi%2)*4;
+      wire(wg,[s,[mx,s[1]],[mx,d[1]],d],v[src]);
+    });
+  });
+  const o=outPos[c.out];
+  wire(wg,[o,[540,o[1]]],v[c.out]);
+  led(gg,556,o[1],v[c.out]);
+  Object.entries(c.inputs).forEach(([k,p])=>input(gg,k,p[0],p[1],nIn[k],()=>{nIn[k]^=1;drawNand();focusSame(`#nand [aria-label="Inngang ${k}"]`)}));
+  const G=GATES[c.target],ins=Object.keys(c.inputs);
+  truth($('nand-truth'),ins,G.f,ins.map(k=>nIn[k]),c.target);
+  $('nand-name').textContent=c.target+' av NAND';$('nand-text').innerHTML=c.text;
+  const n=c.gates.length;
+  $('count').innerHTML=`<b>${n}</b> NAND-${n===1?'gate':'gater'} = <b>${n*2}</b> transistorer i kapittel 2-utgaven, eller <b>${n*4}</b> i en ekte brikke.`;
+  document.querySelectorAll('#nand-pick .btn').forEach(x=>x.classList.toggle('on',x.dataset.g===nsel));
+}
+Object.keys(NC).forEach(k=>{const b=document.createElement('button');b.className='btn';b.textContent=k;b.dataset.g=k;b.onclick=()=>{nsel=k;nIn={A:0,B:0};drawNand()};$('nand-pick').appendChild(b)});
+drawNand();
+
+// ══════════ Mystery gate ══════════
+const CANDIDATES=['OG','ELLER','XOR','NAND','NOR','XNOR'];
+let secret,mIn=[0,0],tried,solved,tries,score={right:0,total:0};
+function newBox(){
+  let s;do{s=CANDIDATES[Math.floor(Math.random()*CANDIDATES.length)]}while(s===secret);
+  secret=s;mIn=[0,0];tried=new Set(['00']);solved=false;tries=0;
+  $('guess-fb').textContent='';$('guess-fb').className='';
+  drawMystery();
+}
+function drawMystery(){
+  const svg=$('mystery');svg.innerHTML='';
+  const q=GATES[secret].f(mIn[0],mIn[1]);
+  wire(svg,[[94,60],[200,60]],mIn[0]);wire(svg,[[94,140],[200,140]],mIn[1]);
+  mk('rect',{x:200,y:30,width:130,height:140,rx:10,fill:'#151530',stroke:solved?'var(--green)':'var(--mid)','stroke-width':2,'stroke-dasharray':solved?'':'6 4'},svg);
+  mk('text',{x:265,y:112,'text-anchor':'middle','font-size':solved?20:44,fill:solved?'var(--green)':'var(--mid)',text:solved?secret:'?'},svg);
+  wire(svg,[[330,100],[420,100]],q);
+  led(svg,440,100,q);
+  const flip=i=>()=>{mIn[i]^=1;tried.add(mIn.join(''));drawMystery();focusSame(`#mystery [aria-label="Inngang ${'AB'[i]}"]`)};
+  input(svg,'A',70,60,mIn[0],flip(0));input(svg,'B',70,140,mIn[1],flip(1));
+  // notebook
+  const rows=[];
+  for(let v=0;v<4;v++){const a=v>>1,b=v&1,k=''+a+b,seen=tried.has(k)||solved,o=GATES[secret].f(a,b);
+    rows.push(`<tr class="${k===mIn.join('')?'hl':''}"><td class="${a?'on':''}">${a}</td><td class="${b?'on':''}">${b}</td><td class="${seen&&o?'on':''}">${seen?o:'?'}</td></tr>`)}
+  $('m-truth').innerHTML='<tr><th>A</th><th>B</th><th>Ut</th></tr>'+rows.join('');
+  $('score').innerHTML=score.total?`<b>${score.right}</b> av ${score.total} riktige på første forsøk`:'';
+}
+CANDIDATES.forEach(k=>{const b=document.createElement('button');b.className='btn';b.textContent=k;b.onclick=()=>guess(k);$('guess-btns').appendChild(b)});
+function guess(k){
+  if(solved)return;
+  tries++;
+  const fb=$('guess-fb');
+  if(k===secret){
+    solved=true;if(tries===1){score.right++;score.total++}
+    fb.className='ok';fb.innerHTML=`Riktig, det var ${k}! Du brukte ${tried.size} av 4 kombinasjoner${tried.size<4?' – godt resonnert':''}.`;
+  }else{
+    // Does the guess disagree with what has been observed?
+    const contradicts=[...tried].find(t=>GATES[k].f(+t[0],+t[1])!==GATES[secret].f(+t[0],+t[1]));
+    fb.className='no';
+    fb.innerHTML=contradicts?`Ikke ${k}. Se i notatboka: med A=${contradicts[0]} og B=${contradicts[1]} ville ${k} gitt ${GATES[k].f(+contradicts[0],+contradicts[1])}.`:`Ikke ${k}, men det stemmer med alt du har sett så langt. Prøv en kombinasjon du ikke har testet!`;
+    if(tries===1)score.total++;
+  }
+  drawMystery();
+}
+$('m-new').onclick=newBox;
+newBox();
+})();
+</script>
+</body>
+</html>
